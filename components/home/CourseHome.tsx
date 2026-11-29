@@ -8,6 +8,7 @@ import {
   Award,
   BookMarked,
   CheckCircle2,
+  Cpu,
   GraduationCap,
   Landmark,
   Play,
@@ -241,6 +242,19 @@ export default function CourseHome() {
             </span>
           </span>
         </button>
+
+        <Link
+          href="/about"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong"
+        >
+          <Cpu className="h-5 w-5 shrink-0 text-accent" />
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-ink">درباره سازنده</span>
+            <span className="block text-xs text-ink-3">
+              ساخته‌شده به‌طور کامل با هوش مصنوعی · مشارکت در گیت‌هاب
+            </span>
+          </span>
+        </Link>
 
       </div>
     </div>
