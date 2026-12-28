@@ -413,19 +413,19 @@ export default function AssistantPageClient() {
       {/* Conversation column */}
       <section className="flex min-w-0 flex-1 flex-col bg-paper">
         {/* Header: session title, subject picker, provider status */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2.5 sm:px-4">
+        <div className="flex flex-col gap-2 border-b border-line bg-surface px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:px-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
               aria-label="نمایش فهرست جلسات"
               aria-expanded={isSidebarOpen}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink md:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-panel text-ink-2 transition-colors hover:bg-muted md:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-ink" dir="auto">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-ink sm:text-[13px]" dir="auto">
                 {activeSession ? activeSession.title : 'گفت‌وگوی تازه'}
               </p>
               <p
@@ -446,18 +446,27 @@ export default function AssistantPageClient() {
                 </span>
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              aria-label="تنظیمات دستیار"
+              title="تنظیمات مدل و نحوهٔ پاسخ‌دهی"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink sm:hidden"
+            >
+              <Settings2 className="h-4.5 w-4.5" />
+            </button>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             {/* Subject picker: binds the session's درس‌نامه grounding */}
-            <div className="flex items-center gap-1.5">
+            <div className="grid flex-1 grid-cols-1 gap-1.5 sm:flex sm:flex-initial sm:items-center">
               <BookOpen className="hidden h-3.5 w-3.5 text-accent sm:block" />
               <select
                 aria-label="انتخاب مبحث فعال برای هماهنگی پاسخ‌ها"
                 value={boundContext?.moduleId ?? ''}
                 onChange={(e) => handleModuleChange(e.target.value)}
                 disabled={!activeSession}
-                className="max-w-[9.5rem] truncate rounded-lg border border-line-strong bg-panel px-2 py-1.5 text-[11px] font-semibold text-ink outline-none transition-colors focus:border-accent disabled:opacity-50 sm:max-w-[13rem]"
+                className="min-h-[38px] w-full truncate rounded-lg border border-line-strong bg-panel px-2.5 py-1.5 text-xs font-semibold text-ink outline-none transition-colors focus:border-accent disabled:opacity-50 sm:w-auto sm:max-w-[13rem] sm:text-[11px]"
               >
                 <option value="">بدون مبحث</option>
                 {CURRICULUM_MODULES.map((mod: CurriculumModule) => (
@@ -472,7 +481,7 @@ export default function AssistantPageClient() {
                   value={boundContext?.subtopicId ?? ''}
                   onChange={(e) => handleSubtopicChange(e.target.value)}
                   disabled={!activeSession}
-                  className="max-w-[9.5rem] truncate rounded-lg border border-line-strong bg-panel px-2 py-1.5 text-[11px] font-semibold text-ink outline-none transition-colors focus:border-accent disabled:opacity-50 sm:max-w-[13rem]"
+                  className="min-h-[38px] w-full truncate rounded-lg border border-line-strong bg-panel px-2.5 py-1.5 text-xs font-semibold text-ink outline-none transition-colors focus:border-accent disabled:opacity-50 sm:w-auto sm:max-w-[13rem] sm:text-[11px]"
                 >
                   <option value="">همهٔ زیرمبحث‌ها</option>
                   {boundModule.subtopics.map((st) => (
@@ -489,7 +498,7 @@ export default function AssistantPageClient() {
               onClick={() => setIsSettingsOpen(true)}
               aria-label="تنظیمات دستیار"
               title="تنظیمات مدل و نحوهٔ پاسخ‌دهی"
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink"
+              className="hidden h-10 w-10 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink sm:flex"
             >
               <Settings2 className="h-4.5 w-4.5" />
             </button>

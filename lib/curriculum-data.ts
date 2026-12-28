@@ -1235,6 +1235,131 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           },
         ],
       },
+      {
+        id: 'ex_m1_even_odd_decomp',
+        pdfReference: 'مثال تکمیلی تقارن',
+        title: 'تجزیه یکتای تابع به بخش زوج و فرد و محاسبه سریع انتگرال متقارن',
+        difficulty: 'پایه (مفهومی)',
+        problemStatement:
+          'تابع $f(x) = e^x + x\\sin(x) + x^3$ را به‌صورت مجموع یک تابع زوج $f_e(x)$ و یک تابع فرد $f_o(x)$ تجزیه کنید و سپس مقدار دقیق انتگرال $\\int_{-2}^{2} f(x)\\,dx$ را بدون انتگرال‌گیری از جملات فرد بیابید.',
+        problemFormula: 'f(x) = e^x + x\\sin(x) + x^3 \\quad , \\quad I = \\int_{-2}^{2} f(x)\\,dx',
+        finalAnswerFormula: 'f_e(x) = \\cosh(x) + x\\sin(x) \\; , \\; f_o(x) = \\sinh(x) + x^3 \\; , \\; I = 2(\\sinh 2 + \\sin 2 - 2\\cos 2)',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: محاسبه $f(-x)$ با توجه به تقارن هر جمله',
+            explanation:
+              'متغیر $x$ را با $-x$ جایگزین می‌کنیم. چون $\\sin(-x) = -\\sin(x)$ است، داریم $(-x)\\sin(-x) = +x\\sin(x)$:',
+            formula: 'f(-x) = e^{-x} + (-x)\\sin(-x) + (-x)^3 = e^{-x} + x\\sin(x) - x^3',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: استخراج بخش زوج $f_e(x)$',
+            explanation:
+              'از فرمول یکتای $f_e(x) = \\frac{f(x) + f(-x)}{2}$ استفاده می‌کنیم تا جملات فرد حذف شوند:',
+            formula: 'f_e(x) = \\frac{(e^x + e^{-x}) + 2x\\sin(x) + (x^3 - x^3)}{2} = \\cosh(x) + x\\sin(x)',
+            whyHint: 'چون $\\cosh(x) = \\frac{e^x + e^{-x}}{2}$ زوج و $x\\sin(x)$ حاصل‌ضرب دو تابع فرد (پس زوج) است.',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: استخراج بخش فرد $f_o(x)$ و کنترل جمع',
+            explanation:
+              'از فرمول $f_o(x) = \\frac{f(x) - f(-x)}{2}$ بخش فرد را استخراج کرده و با بخش زوج جمع می‌زنیم:',
+            formula: 'f_o(x) = \\frac{(e^x - e^{-x}) + 2x^3}{2} = \\sinh(x) + x^3 \\quad , \\quad f_e(x) + f_o(x) = e^x + x\\sin(x) + x^3',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: محاسبه سریع انتگرال روی بازه متقارن $[-2, 2]$',
+            explanation:
+              'انتگرال $f_o(x)$ روی $[-2, 2]$ صفر است و انتگرال $f_e(x)$ دو برابر انتگرال روی $[0, 2]$ می‌شود:',
+            formula: 'I = 2\\int_{0}^{2} \\big(\\cosh x + x\\sin x\\big)\\,dx = 2\\big[\\sinh x + \\sin x - x\\cos x\\big]_{0}^{2} = 2(\\sinh 2 + \\sin 2 - 2\\cos 2)',
+            highlightNote: 'پادمشتق $x\\sin x$ با جزء‌به‌جزء برابر $\\sin x - x\\cos x$ است (مشتق آن برابر $\\cos x - \\cos x + x\\sin x = x\\sin x$).',
+          },
+        ],
+      },
+      {
+        id: 'ex_m1_periodicity_lcm',
+        pdfReference: 'مثال تکمیلی تناوب',
+        title: 'یافتن دوره تناوب اصلی مجموع توابع مثلثاتی و ناوردایی انتگرال متناوب',
+        difficulty: 'متوسط (امتحانی)',
+        problemStatement:
+          'دوره تناوب اصلی $f(x) = \\sin(2x) + \\cos(3x)$ و $g(x) = \\sin\\left(\\frac{x}{2}\\right) + \\cos\\left(\\frac{x}{3}\\right)$ را بیابید، نشان دهید $h(x) = \\cos(x) + \\sin(\\pi x)$ متناوب نیست و مقدار $\\int_{-1}^{3} \\sin\\left(\\frac{\\pi x}{2}\\right)dx$ را با خاصیت ناوردایی حساب کنید.',
+        problemFormula: 'f(x) = \\sin(2x) + \\cos(3x) \\; , \\; g(x) = \\sin\\frac{x}{2} + \\cos\\frac{x}{3} \\; , \\; h(x) = \\cos x + \\sin(\\pi x)',
+        finalAnswerFormula: 'T_f = 2\\pi \\; , \\; T_g = 12\\pi \\; , \\; h\\text{ غیرمتناوب} \\; , \\; \\int_{-1}^{3} \\sin\\frac{\\pi x}{2}\\,dx = 0',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: دوره تناوب $f(x) = \\sin(2x) + \\cos(3x)$',
+            explanation:
+              'دوره هر جزء را از رابطه $T = \\frac{2\\pi}{|a|}$ حساب کرده و گویا بودن نسبت را بررسی می‌کنیم:',
+            formula: 'T_1 = \\frac{2\\pi}{2} = \\pi \\; , \\; T_2 = \\frac{2\\pi}{3} \\implies \\frac{T_1}{T_2} = \\frac{3}{2} \\in \\mathbb{Q} \\implies T_f = 2T_1 = 3T_2 = 2\\pi',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: دوره تناوب $g(x) = \\sin(x/2) + \\cos(x/3)$',
+            explanation:
+              'برای فرکانس‌های کسری نیز همان نسبت را تشکیل می‌دهیم:',
+            formula: 'T_1 = \\frac{2\\pi}{1/2} = 4\\pi \\; , \\; T_2 = \\frac{2\\pi}{1/3} = 6\\pi \\implies T_g = \\mathrm{LCM}(4\\pi, 6\\pi) = 12\\pi',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: اثبات غیرمتناوب بودن $h(x) = \\cos(x) + \\sin(\\pi x)$',
+            explanation:
+              'نسبت دو دوره تناوب را محاسبه می‌کنیم؛ چون عددی گنگ است هیچ مضرب مشترک صحیحی وجود ندارد:',
+            formula: 'T_1 = 2\\pi \\; , \\; T_2 = \\frac{2\\pi}{\\pi} = 2 \\implies \\frac{T_1}{T_2} = \\pi \\notin \\mathbb{Q}',
+            whyHint: 'اگر $p T_1 = q T_2$ برای اعداد صحیح $p, q > 0$ برقرار می‌بود، آنگاه $\\pi = q/p$ گویا می‌شد که تناقض است.',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: ناوردایی انتگرال روی یک دوره کامل',
+            explanation:
+              'تابع $\\sin\\left(\\frac{\\pi x}{2}\\right)$ دوره $T = \\frac{2\\pi}{\\pi/2} = 4$ دارد. بازه $[-1, 3]$ دقیقاً طول $4 = T$ دارد، پس می‌توان حدود را به $[0, 4]$ منتقل کرد:',
+            formula: '\\int_{-1}^{3} \\sin\\left(\\frac{\\pi x}{2}\\right)dx = \\int_{0}^{4} \\sin\\left(\\frac{\\pi x}{2}\\right)dx = \\left[-\\frac{2}{\\pi}\\cos\\left(\\frac{\\pi x}{2}\\right)\\right]_{0}^{4} = -\\frac{2}{\\pi}(1 - 1) = 0',
+          },
+        ],
+      },
+      {
+        id: 'ex_m1_weighted_orthogonality',
+        pdfReference: 'مثال تکمیلی تعامد وزن‌دار',
+        title: 'اثبات تعامد وزن‌دار با وزن $w(x) = \\frac{1}{x}$ روی بازه $[1, e]$',
+        difficulty: 'پیشرفته (تکمیلی)',
+        problemStatement:
+          'نشان دهید خانواده توابع $\\varphi_n(x) = \\sin(n\\pi\\ln x)$ ($n = 1, 2, 3, \\dots$) روی بازه $[1, e]$ نسبت به تابع وزن $w(x) = \\frac{1}{x}$ متعامد است و نُرم وزن‌دار $\\|\\varphi_n\\|_w$ را بیابید.',
+        problemFormula: '\\langle \\varphi_m, \\varphi_n \\rangle_w = \\int_{1}^{e} \\frac{1}{x}\\sin(m\\pi\\ln x)\\sin(n\\pi\\ln x)\\,dx',
+        finalAnswerFormula: '\\langle \\varphi_m, \\varphi_n \\rangle_w = 0 \\; (m \\neq n) \\quad , \\quad \\|\\varphi_n\\|_w = \\frac{1}{\\sqrt{2}}',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: تغییر متغیر لگاریتمی $t = \\ln x$',
+            explanation:
+              'چون دیفرانسیل $t = \\ln x$ دقیقاً $dt = \\frac{dx}{x}$ است، تابع وزن جذب دیفرانسیل می‌شود و حدود $x=1$ و $x=e$ به $t=0$ و $t=1$ می‌روند:',
+            formula: '\\langle \\varphi_m, \\varphi_n \\rangle_w = \\int_{0}^{1} \\sin(m\\pi t)\\sin(n\\pi t)\\,dt',
+            whyHint: 'دقیقاً همین تغییر متغیر در فصل معادله لاپلاس برای حل مسئله نیم‌طوقه $1 < r < e$ به کار می‌رود.',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: اثبات تعامد برای $m \\neq n$',
+            explanation:
+              'از اتحاد ضرب به جمع $\\sin A\\sin B = \\frac{1}{2}[\\cos(A-B) - \\cos(A+B)]$ استفاده می‌کنیم:',
+            formula: '\\frac{1}{2}\\int_{0}^{1} \\big[\\cos((m-n)\\pi t) - \\cos((m+n)\\pi t)\\big]dt = \\frac{1}{2}\\left[\\frac{\\sin((m-n)\\pi t)}{(m-n)\\pi} - \\frac{\\sin((m+n)\\pi t)}{(m+n)\\pi}\\right]_{0}^{1} = 0',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: محاسبه مجذور نُرم وزن‌دار برای $m = n \\ge 1$',
+            explanation:
+              'با اتحاد کاهش توان $\\sin^2(\\theta) = \\frac{1 - \\cos(2\\theta)}{2}$ داریم:',
+            formula: '\\|\\varphi_n\\|_w^2 = \\int_{0}^{1} \\sin^2(n\\pi t)\\,dt = \\frac{1}{2}\\int_{0}^{1} \\big(1 - \\cos(2n\\pi t)\\big)dt = \\frac{1}{2}\\left[t - \\frac{\\sin(2n\\pi t)}{2n\\pi}\\right]_{0}^{1} = \\frac{1}{2}',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: جذر گرفتن و نتیجه بهنجار',
+            explanation:
+              'بنابراین نُرم هر عضو برابر $\\frac{1}{\\sqrt{2}}$ است و خانواده بهنجار (Orthonormal) برابر $\\hat{\\varphi}_n(x) = \\sqrt{2}\\sin(n\\pi\\ln x)$ خواهد بود:',
+            formula: '\\|\\varphi_n\\|_w = \\frac{1}{\\sqrt{2}} \\quad , \\quad \\int_{1}^{e} \\frac{1}{x}\\big(\\sqrt{2}\\sin(n\\pi\\ln x)\\big)^2 dx = 1',
+            highlightNote: 'اگر تابع وزن $1/x$ را از انتگرال حذف کنید، این توابع دیگر بر یکدیگر متعامد نخواهند بود.',
+          },
+        ],
+      },
     ],
     practiceQuestions: [
       {
@@ -1265,6 +1390,48 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         correctIndex: 1,
         explanation:
           'حاصل‌ضرب یک تابع زوج ($\\cos$) در یک تابع فرد ($\\sin$) تابعی فرد است؛ انتگرال هر تابع فرد در بازه متقارن $[-\\ell, \\ell]$ دقیقاً برابر صفر است (تعامد سینوس و کسینوس بر یکدیگر).',
+      },
+      {
+        id: 'q4_m1',
+        question: 'بخش زوج تابع $f(x) = e^{2x} + x$ کدام است؟',
+        options: ['\\cosh(2x)', '\\sinh(2x)', '\\cosh(2x) + x', 'e^{2x}'],
+        correctIndex: 0,
+        explanation:
+          'طبق فرمول تجزیه یکتا $f_e(x) = \\frac{f(x) + f(-x)}{2} = \\frac{(e^{2x} + x) + (e^{-2x} - x)}{2} = \\frac{e^{2x} + e^{-2x}}{2} = \\cosh(2x)$. جمله $x$ فرد است و حذف می‌شود.',
+      },
+      {
+        id: 'q5_m1',
+        question: 'دوره تناوب اصلی تابع $f(x) = \\sin(2x) + \\cos(3x)$ چقدر است؟',
+        options: ['\\pi', '\\frac{2\\pi}{3}', '2\\pi', '6\\pi'],
+        correctIndex: 2,
+        explanation:
+          'دوره $\\sin(2x)$ برابر $T_1 = \\pi$ و دوره $\\cos(3x)$ برابر $T_2 = \\frac{2\\pi}{3}$ است. نسبت $\\frac{T_1}{T_2} = \\frac{3}{2}$ گویاست، لذا کوچک‌ترین مضرب مشترک برابر $2T_1 = 3T_2 = 2\\pi$ است.',
+      },
+      {
+        id: 'q6_m1',
+        question: 'کدام‌یک از توابع زیر متناوب «نیست»؟',
+        options: [
+          '\\sin(2x) + \\sin(5x)',
+          '\\cos(x/2) + \\cos(x/3)',
+          '\\cos(x) + \\sin(\\pi x)',
+          '\\sin^2(x)',
+        ],
+        correctIndex: 2,
+        explanation:
+          'در گزینه سوم دوره $\\cos(x)$ برابر $2\\pi$ و دوره $\\sin(\\pi x)$ برابر $2$ است. نسبت دوره‌ها $\\pi$ عددی گنگ است، بنابراین هیچ دوره تناوب مشترکی وجود ندارد.',
+      },
+      {
+        id: 'q7_m1',
+        question: 'تابع بهنجار (Normalized) متناظر با $\\varphi_n(x) = \\cos(nx)$ ($n \\ge 1$) روی بازه $[-\\pi, \\pi]$ کدام است؟',
+        options: [
+          '\\frac{1}{\\pi}\\cos(nx)',
+          '\\frac{1}{\\sqrt{\\pi}}\\cos(nx)',
+          '\\frac{1}{\\sqrt{2\\pi}}\\cos(nx)',
+          '\\sqrt{\\pi}\\cos(nx)',
+        ],
+        correctIndex: 1,
+        explanation:
+          'چون $\\|\\cos(nx)\\|^2 = \\int_{-\\pi}^{\\pi} \\cos^2(nx)\\,dx = \\pi$، نُرم برابر $\\sqrt{\\pi}$ است. با تقسیم بر نُرم، تابع بهنجار $\\hat{\\varphi}_n(x) = \\frac{1}{\\sqrt{\\pi}}\\cos(nx)$ با نُرم واحد به دست می‌آید.',
       },
     ],
   },
@@ -1812,6 +1979,90 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           },
         ],
       },
+      {
+        id: 'ex_m2_halfrange_compare',
+        pdfReference: 'مثال تکمیلی نیم‌دامنه',
+        title: 'مقایسه بسط نیم‌دامنه سینوسی و کسینوسی تابع $f(x) = x$ روی $(0, \\pi)$',
+        difficulty: 'متوسط (امتحانی)',
+        problemStatement:
+          'برای تابع $f(x) = x$ تعریف‌شده روی بازه $(0, \\pi)$، هم بسط سینوسی (توسیع فرد) و هم بسط کسینوسی (توسیع زوج) را محاسبه کرده و همگرایی هر دو را در نقاط مرزی $x = 0$ و $x = \\pi$ مقایسه کنید.',
+        problemFormula: 'f(x) = x \\quad , \\quad 0 < x < \\pi',
+        finalAnswerFormula: 'S_s(x) = 2\\sum_{n=1}^{\\infty} \\frac{(-1)^{n+1}}{n}\\sin(nx) \\; , \\; S_c(x) = \\frac{\\pi}{2} - \\frac{4}{\\pi}\\sum_{k=1}^{\\infty} \\frac{\\cos((2k-1)x)}{(2k-1)^2}',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: محاسبه بسط سینوسی (توسیع فرد)',
+            explanation:
+              'در توسیع فرد تمام ضرایب کسینوسی صفرند و تنها $b_n$ با انتگرال‌گیری جزء‌به‌جزء محاسبه می‌شود:',
+            formula: 'b_n = \\frac{2}{\\pi}\\int_{0}^{\\pi} x\\sin(nx)\\,dx = \\frac{2}{\\pi}\\left[-\\frac{x\\cos(nx)}{n} + \\frac{\\sin(nx)}{n^2}\\right]_{0}^{\\pi} = \\frac{2(-1)^{n+1}}{n}',
+            whyHint: 'چون $\\sin(n\\pi) = 0$ و $\\cos(n\\pi) = (-1)^n$، پس $-(-1)^n = (-1)^{n+1}$.',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: محاسبه ضریب ثابت $a_0$ و ضرایب $a_n$ در بسط کسینوسی (توسیع زوج)',
+            explanation:
+              'در توسیع زوج تمام $b_n = 0$ هستند و ضرایب کسینوسی عبارتند از:',
+            formula: 'a_0 = \\frac{2}{\\pi}\\int_{0}^{\\pi} x\\,dx = \\pi \\quad , \\quad a_n = \\frac{2}{\\pi}\\int_{0}^{\\pi} x\\cos(nx)\\,dx = \\frac{2}{\\pi}\\left[\\frac{x\\sin(nx)}{n} + \\frac{\\cos(nx)}{n^2}\\right]_{0}^{\\pi} = \\frac{2\\big((-1)^n - 1\\big)}{\\pi n^2}',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: حذف هارمونیک‌های زوج در بسط کسینوسی',
+            explanation:
+              'عبارت $(-1)^n - 1$ برای $n$ زوج برابر $0$ و برای $n = 2k - 1$ فرد برابر $-2$ است:',
+            formula: 'a_{2k} = 0 \\; , \\; a_{2k-1} = \\frac{-4}{\\pi(2k-1)^2} \\implies S_c(x) = \\frac{\\pi}{2} - \\frac{4}{\\pi}\\sum_{k=1}^{\\infty} \\frac{\\cos((2k-1)x)}{(2k-1)^2}',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: مقایسه همگرایی در مرزها و استخراج سری عددی',
+            explanation:
+              'توسیع فرد در $x = \\pm\\pi$ جهش دارد اما توسیع زوج پیوسته است (شکل دندان‌موج مثلثی). به همین دلیل ضرایب کسینوسی با سرعت $1/n^2$ افت می‌کنند اما ضرایب سینوسی با سرعت کند $1/n$:',
+            formula: 'S_s(0) = 0, \\; S_s(\\pi) = 0 \\quad \\text{در مقابل} \\quad S_c(0) = 0, \\; S_c(\\pi) = \\pi',
+            highlightNote: 'با قرار دادن $x = 0$ در بسط کسینوسی فوراً مجموع مشهور $\\sum_{k=1}^{\\infty} \\frac{1}{(2k-1)^2} = \\frac{\\pi^2}{8}$ نتیجه می‌شود.',
+          },
+        ],
+      },
+      {
+        id: 'ex_m2_complex_exp_series',
+        pdfReference: 'مثال تکمیلی فرم مختلط',
+        title: 'سری فوریه نمایی مختلط تابع $f(x) = e^x$ روی $(-\\pi, \\pi)$ و اتحاد پارسوال',
+        difficulty: 'پیشرفته (تکمیلی)',
+        problemStatement:
+          'بسط سری فوریه نمایی مختلط تابع $f(x) = e^x$ را در بازه $(-\\pi, \\pi)$ بیابید و سپس با اعمال اتحاد پارسوال مختلط، مقدار دقیق سری $\\sum_{n=1}^{\\infty} \\frac{1}{1+n^2}$ را محاسبه کنید.',
+        problemFormula: 'f(x) = e^x = \\sum_{n=-\\infty}^{\\infty} c_n e^{inx} \\quad (-\\pi < x < \\pi)',
+        finalAnswerFormula: 'c_n = \\frac{(-1)^n \\sinh\\pi}{\\pi}\\cdot\\frac{1+in}{1+n^2} \\quad , \\quad \\sum_{n=1}^{\\infty} \\frac{1}{1+n^2} = \\frac{\\pi\\coth\\pi - 1}{2}',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: نوشتن انتگرال ضریب مختلط $c_n$',
+            explanation:
+              'در بازه $(-\\pi, \\pi)$ با $\\ell = \\pi$، دو تابع نمایی را ادغام کرده و در یک انتگرال ساده محاسبه می‌کنیم:',
+            formula: 'c_n = \\frac{1}{2\\pi}\\int_{-\\pi}^{\\pi} e^x e^{-inx}\\,dx = \\frac{1}{2\\pi}\\left[\\frac{e^{(1-in)x}}{1-in}\\right]_{-\\pi}^{\\pi} = \\frac{e^{(1-in)\\pi} - e^{-(1-in)\\pi}}{2\\pi(1-in)}',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: ساده‌سازی با فرمول اویلر و گویا کردن مخرج',
+            explanation:
+              'چون $e^{\\pm in\\pi} = \\cos(n\\pi) \\pm i\\sin(n\\pi) = (-1)^n$ و $\\frac{e^\\pi - e^{-\\pi}}{2} = \\sinh\\pi$ است، مخرج را در مزدوج $(1+in)$ ضرب می‌کنیم:',
+            formula: 'c_n = \\frac{(-1)^n \\sinh\\pi}{\\pi(1-in)} = \\frac{(-1)^n \\sinh\\pi}{\\pi}\\cdot\\frac{1+in}{1+n^2}',
+            whyHint: 'کنترل در $n = 0$: $c_0 = \\frac{\\sinh\\pi}{\\pi}$ که دقیقاً میانگین $e^x$ روی $[-\\pi, \\pi]$ است.',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: محاسبه $|c_n|^2$ و سمت چپ پارسوال مختلط',
+            explanation:
+              'طبق اتحاد پارسوال مختلط $\\frac{1}{2\\pi}\\int_{-\\pi}^{\\pi} |f(x)|^2 dx = \\sum_{n=-\\infty}^{\\infty} |c_n|^2$ داریم:',
+            formula: '|c_n|^2 = \\frac{\\sinh^2\\pi}{\\pi^2}\\cdot\\frac{1+n^2}{(1+n^2)^2} = \\frac{\\sinh^2\\pi}{\\pi^2(1+n^2)} \\quad , \\quad \\frac{1}{2\\pi}\\int_{-\\pi}^{\\pi} e^{2x}\\,dx = \\frac{\\sinh(2\\pi)}{2\\pi} = \\frac{\\sinh\\pi\\cosh\\pi}{\\pi}',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: تفکیک جمله $n=0$ و حل برای سری',
+            explanation:
+              'چون $|c_{-n}|^2 = |c_n|^2$ است، جمع از $-\\infty$ تا $+\\infty$ به $c_0^2 + 2\\sum_{n=1}^{\\infty} |c_n|^2$ تبدیل می‌شود:',
+            formula: '\\frac{\\sinh\\pi\\cosh\\pi}{\\pi} = \\frac{\\sinh^2\\pi}{\\pi^2}\\left(1 + 2\\sum_{n=1}^{\\infty}\\frac{1}{1+n^2}\\right) \\implies \\sum_{n=1}^{\\infty} \\frac{1}{1+n^2} = \\frac{\\pi\\coth\\pi - 1}{2}',
+            highlightNote: 'فرم نمایی مختلط فقط با یک انتگرال جایگزین محاسبه جداگانه $a_0$، $a_n$ و $b_n$ می‌شود و پایه مستقیم تبدیل فوریه است.',
+          },
+        ],
+      },
     ],
     practiceQuestions: [
       {
@@ -1844,7 +2095,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         ],
         correctIndex: 1,
         explanation:
-          'طبق قضیه پارسوال (صفحه ۳۹ جزوه دکتر طائری)، انتگرال $\\frac{1}{\\ell}\\int_{-\\ell}^{\\ell} [f(x)]^2\\,dx$ دقیقاً برابر $\\frac{a_0^2}{2} + \\sum_{n=1}^{\\infty}(a_n^2 + b_n^2)$ است.',
+          'طبق قضیه پارسوال، انتگرال $\\frac{1}{\\ell}\\int_{-\\ell}^{\\ell} [f(x)]^2\\,dx$ دقیقاً برابر $\\frac{a_0^2}{2} + \\sum_{n=1}^{\\infty}(a_n^2 + b_n^2)$ است.',
       },
       {
         id: 'q4_m2',
@@ -1882,6 +2133,35 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         correctIndex: 1,
         explanation:
           'اگر $S = \\sum_{n=1}^{\\infty} \\frac{1}{n^2}$ باشد، مجموع جملات زوج برابر $\\sum_{k=1}^{\\infty} \\frac{1}{(2k)^2} = \\frac{1}{4}S$ است. لذا $S = S_{\\text{odd}} + \\frac{1}{4}S \\implies \\frac{3}{4}S = \\frac{\\pi^2}{8} \\implies S = \\frac{4}{3} \\times \\frac{\\pi^2}{8} = \\frac{\\pi^2}{6}$.',
+      },
+      {
+        id: 'q7_m2',
+        question: 'رابطه دقیق میان ضرایب مختلط $c_n$ ($n \\ge 1$) و ضرایب حقیقی $a_n, b_n$ در سری فوریه چیست؟',
+        options: [
+          'c_n = \\frac{a_n - ib_n}{2}',
+          'c_n = \\frac{a_n + ib_n}{2}',
+          'c_n = a_n - ib_n',
+          'c_n = \\frac{a_n}{2} + ib_n',
+        ],
+        correctIndex: 0,
+        explanation:
+          'از فرمول اویلر $e^{-inx} = \\cos(nx) - i\\sin(nx)$ داریم $c_n = \\frac{1}{2\\ell}\\int_{-\\ell}^{\\ell} f(x)[\\cos(n\\pi x/\\ell) - i\\sin(n\\pi x/\\ell)]dx = \\frac{a_n - ib_n}{2}$ و همچنین $c_{-n} = \\overline{c_n} = \\frac{a_n + ib_n}{2}$.',
+      },
+      {
+        id: 'q8_m2',
+        question: 'اگر برای $f(x) = x$ روی $(0, \\pi)$ «بسط کسینوسی» (توسیع زوج) بنویسیم، مجموع سری در نقطه $x = \\pi$ به چه عددی همگرا می‌شود؟',
+        options: ['0', '\\frac{\\pi}{2}', '\\pi', '-\\pi'],
+        correctIndex: 2,
+        explanation:
+          'توسیع زوج تابع $f(x) = x$ از $(0, \\pi)$ به $(-\\pi, \\pi)$ برابر $|x|$ است که در $x = \\pi$ پیوسته بوده و دارای مقدار $\\pi$ است ($\\frac{f(\\pi^-) + f(-\\pi^+)}{2} = \\frac{\\pi + \\pi}{2} = \\pi$).',
+      },
+      {
+        id: 'q9_m2',
+        question: 'با اعمال اتحاد پارسوال روی سری فوریه $f(x) = x^2 = \\frac{\\pi^2}{3} + 4\\sum_{n=1}^{\\infty} \\frac{(-1)^n}{n^2}\\cos(nx)$ در $[-\\pi, \\pi]$، مجموع $\\sum_{n=1}^{\\infty} \\frac{1}{n^4}$ کدام است؟',
+        options: ['\\frac{\\pi^4}{45}', '\\frac{\\pi^4}{90}', '\\frac{\\pi^4}{96}', '\\frac{\\pi^4}{120}'],
+        correctIndex: 1,
+        explanation:
+          'سمت چپ پارسوال $\\frac{1}{\\pi}\\int_{-\\pi}^{\\pi} x^4 dx = \\frac{2\\pi^4}{5}$ و سمت راست $\\frac{a_0^2}{2} + \\sum a_n^2 = \\frac{2\\pi^4}{9} + 16\\sum_{n=1}^{\\infty} \\frac{1}{n^4}$ است. پس $16\\sum\\frac{1}{n^4} = \\frac{8\\pi^4}{45} \\implies \\sum\\frac{1}{n^4} = \\frac{\\pi^4}{90}$.',
       },
     ],
   },
@@ -2499,7 +2779,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
     shortTitle: '۴. تبدیل فوریه',
     numberLabel: 'بخش ۴',
     title: 'تبدیل فوریه و قضایای کاربردی آن (Fourier Transform Handbook)',
-    subtitle: 'جزوه جامع تبدیل فوریه مختلط، قضایای تقارن، انتقال، مدولاسیون، مقیاس، مشتق و انتگرال، کانولوشن، پارسوال، تبدیل‌های سینوسی/کسینوسی و حل معادلات PDE',
+    subtitle: 'مرجع جامع تبدیل فوریه مختلط، قضایای تقارن، انتقال، مدولاسیون، مقیاس، مشتق و انتگرال، کانولوشن، پارسوال، تبدیل‌های سینوسی/کسینوسی و حل معادلات PDE',
     pdfPageRange: 'صفحات ۷۲ تا ۱۰۵ جزوه',
     simulatorType: 'fourier_transform',
     layoutComplexity: 'wide_canvas',
@@ -2512,7 +2792,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           'تبدیل فوریه شکل نمایی فشرده و جبری انتگرال فوریه است که سیگنال‌های نامتناوب $f(x) \\in L^1(\\mathbb{R})$ را به حوزه فرکانس پیوسته $\\alpha$ نگاشت می‌دهد. با استفاده از فرمول اویلر $e^{-i\\alpha t} = \\cos(\\alpha t) - i\\sin(\\alpha t)$، تابع حقیقی به طیف مختلط $F(\\alpha) = |F(\\alpha)|e^{i\\theta(\\alpha)}$ با طیف دامنه زوج و طیف فاز فرد تبدیل می‌شود.',
         keyFormulas: [
           {
-            label: 'تعریف مستقیم تبدیل فوریه (منطبق با قرارداد استاندارد مهندسی جزوه دکتر طائری)',
+            label: 'تعریف مستقیم تبدیل فوریه (قرارداد استاندارد مهندسی)',
             formula:
               'F(\\alpha) = \\mathcal{F}\\big[f(x)\\big] = \\int_{-\\infty}^{\\infty} f(t)\\,e^{-i\\alpha t}\\,dt \\quad (\\alpha \\in \\mathbb{R})',
             note: 'شرط وجود تبدیل: تابع $f(x)$ باید بر کل خط حقیقی انتگرال‌پذیر مطلق باشد: $\\int_{-\\infty}^{\\infty} |f(x)|\\,dx < \\infty$.',
@@ -2521,7 +2801,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             label: 'فرمول تبدیل فوریه معکوس (Inverse Fourier Transform)',
             formula:
               'f(x) = \\mathcal{F}^{-1}\\big[F(\\alpha)\\big] = \\frac{1}{2\\pi} \\int_{-\\infty}^{\\infty} F(\\alpha)\\,e^{i\\alpha x}\\,d\\alpha',
-            note: 'دقت کنید که در قرارداد مرجع جزوه، ضریب نرمال‌سازی $\\frac{1}{2\\pi}$ در انتگرال معکوس قرار داده شده و توان نمایی تبدیل مستقیم $-i\\alpha t$ است.',
+            note: 'در این قرارداد استاندارد، ضریب نرمال‌سازی $\\frac{1}{2\\pi}$ در انتگرال معکوس قرار می‌گیرد و توان نمایی تبدیل مستقیم $-i\\alpha t$ است.',
           },
           {
             label: 'ارتباط تبدیل فوریه با ضرایب انتگرال فوریه حقیقی $A(\\alpha)$ و $B(\\alpha)$',
@@ -2986,6 +3266,90 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           },
         ],
       },
+      {
+        id: 'ex_m4_duality_lorentzian',
+        pdfReference: 'مثال تکمیلی قضیه دوگانی',
+        title: 'کاربرد قضیه دوگانی و مدولاسیون برای تبدیل $\\frac{\\cos(\\alpha_0 x)}{a^2 + x^2}$ و $\\frac{\\sin(ax)}{x}$',
+        difficulty: 'متوسط (امتحانی)',
+        problemStatement:
+          'با استفاده از جفت‌های شناخته‌شده $\\mathcal{F}\\{e^{-a|x|}\\} = \\frac{2a}{a^2+\\alpha^2}$ ($a > 0$) و تبدیل پالس مستطیلی، بدون انتگرال‌گیری مستقیم تبدیل فوریه توابع $\\frac{1}{a^2+x^2}$، $\\frac{\\cos(\\alpha_0 x)}{a^2+x^2}$ و $\\frac{\\sin(ax)}{x}$ را بیابید.',
+        problemFormula: 'g_1(x) = \\frac{1}{a^2+x^2} \\; , \\; g_2(x) = \\frac{\\cos(\\alpha_0 x)}{a^2+x^2} \\; , \\; g_3(x) = \\frac{\\sin(ax)}{x}',
+        finalAnswerFormula: 'G_1(\\alpha) = \\frac{\\pi}{a}e^{-a|\\alpha|} \\; , \\; G_2(\\alpha) = \\frac{\\pi}{2a}\\left(e^{-a|\\alpha-\\alpha_0|} + e^{-a|\\alpha+\\alpha_0|}\\right)',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: یادآوری قضیه دوگانی تبدیل فوریه',
+            explanation:
+              'اگر $\\mathcal{F}\\{f(x)\\} = F(\\alpha)$ باشد، جایگذاری $t = -\\alpha$ در فرمول تبدیل معکوس می‌دهد:',
+            formula: '\\mathcal{F}\\{F(x)\\} = 2\\pi f(-\\alpha)',
+            whyHint: 'اگر $f$ زوج باشد، ساده می‌شود به $\\mathcal{F}\\{F(x)\\} = 2\\pi f(\\alpha)$.',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: استخراج تبدیل تابع لورنتسی $\\frac{1}{a^2+x^2}$',
+            explanation:
+              'با قرار دادن $f(x) = e^{-a|x|}$ (زوج) و $F(\\alpha) = \\frac{2a}{a^2+\\alpha^2}$ در قضیه دوگانی:',
+            formula: '\\mathcal{F}\\left\\{\\frac{2a}{a^2+x^2}\\right\\} = 2\\pi e^{-a|-\\alpha|} \\implies \\mathcal{F}\\left\\{\\frac{1}{a^2+x^2}\\right\\} = \\frac{\\pi}{a}e^{-a|\\alpha|}',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: اعمال مدولاسیون کسینوسی (AM) روی تابع لورنتسی',
+            explanation:
+              'طبق قضیه مدولاسیون $\\mathcal{F}\\{g(x)\\cos(\\alpha_0 x)\\} = \\frac{1}{2}[G(\\alpha - \\alpha_0) + G(\\alpha + \\alpha_0)]$:',
+            formula: '\\mathcal{F}\\left\\{\\frac{\\cos(\\alpha_0 x)}{a^2+x^2}\\right\\} = \\frac{\\pi}{2a}\\left(e^{-a|\\alpha - \\alpha_0|} + e^{-a|\\alpha + \\alpha_0|}\\right)',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: استخراج تبدیل تابع سینک $\\frac{\\sin(ax)}{x}$ با دوگانی',
+            explanation:
+              'برای پالس مستطیلی $p_a(x) = 1$ روی $|x|<a$ (و صفر بیرون آن) داریم $\\mathcal{F}\\{p_a(x)\\} = \\frac{2\\sin(a\\alpha)}{\\alpha}$. اعمال دوگانی فوراً می‌دهد:',
+            formula: '\\mathcal{F}\\left\\{\\frac{2\\sin(ax)}{x}\\right\\} = 2\\pi p_a(-\\alpha) \\implies \\mathcal{F}\\left\\{\\frac{\\sin(ax)}{x}\\right\\} = \\begin{cases} \\pi & |\\alpha| < a \\\\ 0 & |\\alpha| > a \\end{cases}',
+            highlightNote: 'همین دوگانی نشان می‌دهد چرا فیلتر پایین‌گذر ایدئال مستطیلی در فرکانس، پاسخ ضربه‌ای به‌شکل سینک در زمان دارد.',
+          },
+        ],
+      },
+      {
+        id: 'ex_m4_freq_deriv_modulation',
+        pdfReference: 'مثال تکمیلی مشتق فرکانسی',
+        title: 'محاسبه تبدیل فوریه $x e^{-a|x|}$ و نسخه مدوله‌شده و مقیاس‌یافته آن',
+        difficulty: 'متوسط (امتحانی)',
+        problemStatement:
+          'با استفاده از قضیه مشتق در فرکانس، تبدیل فوریه $h(x) = x e^{-a|x|}$ ($a > 0$)، تابع شیفت‌یافته در فرکانس $h(x)e^{-2ix}$ و تابع مقیاس‌یافته $h(3x)$ را به دست آورید.',
+        problemFormula: 'h(x) = x e^{-a|x|} \\quad (a > 0)',
+        finalAnswerFormula: 'H(\\alpha) = \\frac{-4ia\\alpha}{(a^2 + \\alpha^2)^2} \\quad , \\quad \\mathcal{F}\\{h(x)e^{-2ix}\\} = \\frac{-4ia(\\alpha+2)}{(a^2 + (\\alpha+2)^2)^2}',
+        steps: [
+          {
+            stepNumber: 1,
+            title: 'گام ۱: شروع از جفت پایه نمایی دوطرفه',
+            explanation:
+              'تبدیل فوریه تابع زوج $f(x) = e^{-a|x|}$ معلوم است:',
+            formula: 'F(\\alpha) = \\mathcal{F}\\{e^{-a|x|}\\} = \\frac{2a}{a^2 + \\alpha^2}',
+          },
+          {
+            stepNumber: 2,
+            title: 'گام ۲: اعمال قضیه مشتق در فرکانس',
+            explanation:
+              'از رابطه $\\mathcal{F}\\{x f(x)\\} = i\\frac{d}{d\\alpha}F(\\alpha)$ مشتق می‌گیریم:',
+            formula: 'H(\\alpha) = i\\frac{d}{d\\alpha}\\left(\\frac{2a}{a^2 + \\alpha^2}\\right) = i\\cdot\\frac{2a(-2\\alpha)}{(a^2 + \\alpha^2)^2} = \\frac{-4ia\\alpha}{(a^2 + \\alpha^2)^2}',
+            whyHint: 'چون $h(x)$ حقیقی و فرد است، تبدیل فوریه آن حتماً باید موهومی محض و فرد برحسب $\\alpha$ باشد.',
+          },
+          {
+            stepNumber: 3,
+            title: 'گام ۳: ضرب در نمایی مختلط (انتقال فرکانسی)',
+            explanation:
+              'طبق قضیه $\\mathcal{F}\\{e^{i\\alpha_0 x}h(x)\\} = H(\\alpha - \\alpha_0)$، به ازای $\\alpha_0 = -2$ داریم:',
+            formula: '\\mathcal{F}\\{x e^{-a|x|} e^{-2ix}\\} = H(\\alpha + 2) = \\frac{-4ia(\\alpha + 2)}{\\big(a^2 + (\\alpha + 2)^2\\big)^2}',
+          },
+          {
+            stepNumber: 4,
+            title: 'گام ۴: اعمال قضیه مقیاس برای $h(3x)$',
+            explanation:
+              'با فرمول $\\mathcal{F}\\{h(cx)\\} = \\frac{1}{|c|}H(\\alpha/c)$ برای $c = 3$:',
+            formula: '\\mathcal{F}\\{h(3x)\\} = \\frac{1}{3}H\\left(\\frac{\\alpha}{3}\\right) = \\frac{1}{3}\\cdot\\frac{-4ia(\\alpha/3)}{(a^2 + \\alpha^2/9)^2} = \\frac{-36ia\\alpha}{(9a^2 + \\alpha^2)^2}',
+            highlightNote: 'دقت کنید که توان دوم مخرج $(a^2 + \\alpha^2/9)^2$ با بیرون کشیدن $1/9^2 = 1/81$ عامل $81$ را به صورت می‌آورد و $81/9 = 9$ می‌شود: $4 \\times 9 = 36$.',
+          },
+        ],
+      },
     ],
     practiceQuestions: [
       {
@@ -3060,6 +3424,40 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         correctIndex: 0,
         explanation:
           'طبق تعریف تبدیل فوریه $\\int_{-\\infty}^\\infty \\delta(t)e^{-i\\alpha t}dt = e^0 = 1$ است. برای پله هویساید $u(x) = \\frac{1}{2} + \\frac{1}{2}\\operatorname{sgn}(x)$، جمله $\\pi\\delta(\\alpha)$ ناشی از مقدار ثابت DC و $\\frac{1}{i\\alpha}$ ناشی از تابع علامت است.',
+      },
+      {
+        id: 'q7_m4',
+        question: 'اگر $\\mathcal{F}\\{f(x)\\} = F(\\alpha)$ باشد، تبدیل فوریه تابع $f(-2x)$ کدام است؟',
+        options: [
+          '-\\frac{1}{2}F\\left(-\\frac{\\alpha}{2}\\right)',
+          '\\frac{1}{2}F\\left(-\\frac{\\alpha}{2}\\right)',
+          '2F(-2\\alpha)',
+          '\\frac{1}{2}F\\left(\\frac{\\alpha}{2}\\right)',
+        ],
+        correctIndex: 1,
+        explanation:
+          'طبق قضیه مقیاس $\\mathcal{F}\\{f(ax)\\} = \\frac{1}{|a|}F\\left(\\frac{\\alpha}{a}\\right)$؛ برای $a = -2$ قدر مطلق $|a| = 2$ در مخرج و $-\\frac{\\alpha}{2}$ درون آرگومان قرار می‌گیرد.',
+      },
+      {
+        id: 'q8_m4',
+        question: 'طبق قضیه دوگانی، تبدیل فوریه تابع $g(x) = \\frac{\\sin(3x)}{x}$ در فرکانس $\\alpha = 1$ و $\\alpha = 5$ به ترتیب کدام است؟',
+        options: ['\\pi \\text{ و } 0', '0 \\text{ و } \\pi', '2\\pi \\text{ و } 0', '\\frac{\\pi}{3} \\text{ و } 0'],
+        correctIndex: 0,
+        explanation:
+          'تبدیل فوریه $\\frac{\\sin(ax)}{x}$ برابر $\\pi$ برای $|\\alpha| < a$ و برابر $0$ برای $|\\alpha| > a$ است. با $a = 3$ در $|\\alpha| = 1 < 3$ حاصل $\\pi$ و در $|\\alpha| = 5 > 3$ حاصل $0$ است.',
+      },
+      {
+        id: 'q9_m4',
+        question: 'در اصل عدم قطعیت هایزنبرگ $\\Delta x \\cdot \\Delta\\alpha \\ge \\frac{1}{2}$، کدام خانواده از سیگنال‌ها دقیقاً به حداقل ممکن $\\frac{1}{2}$ می‌رسند؟',
+        options: [
+          '\\text{پالس مستطیلی}',
+          '\\text{پالس مثلثی}',
+          '\\text{پالس گوسی } e^{-ax^2} \\; (a > 0)',
+          '\\text{تابع نمایی دوطرفه } e^{-a|x|}',
+        ],
+        correctIndex: 2,
+        explanation:
+          'پالس گوسی تنها شکل موجی است که تبدیل فوریه آن نیز هم‌شکل خودش (گوسی) است و حاصل‌ضرب پهنای زمانی و طیفی آن دقیقاً برابر حداقل مطلق $\\frac{1}{2}$ می‌شود.',
       },
     ],
   },
@@ -3167,10 +3565,10 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
       },
       {
         id: 'm5_5_eigenvalues_properties_table4',
-        title: 'قضایای بنیادین مقادیر ویژه، قضیه نوسان اشتورم و جدول ۴ جزوه',
+        title: 'قضایای بنیادین مقادیر ویژه، قضیه نوسان اشتورم و ۵ حالت مرزی استاندارد',
         pdfPages: 'صفحات ۱۰۹ تا ۱۱۵',
         summary:
-          'قضایای بنیادین اشتورم-لیوویل: حقیقی بودن مقادیر ویژه، صعودی و نامتناهی بودن آن‌ها، قضیه نوسان اشتورم ($n-1$ گره داخلی) و جدول ۵ حالت مرزی استاندارد.',
+          'قضایای بنیادین اشتورم-لیوویل: حقیقی بودن مقادیر ویژه، صعودی و نامتناهی بودن آن‌ها، قضیه نوسان اشتورم ($n-1$ گره داخلی) و جدول کامل ۵ حالت مرزی استاندارد.',
         keyFormulas: [
           {
             label: 'قضیه تعامد وزن‌دار توابع ویژه (Orthogonality Theorem)',
@@ -3183,14 +3581,15 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             note: 'تابع ویژه $n$-ام در داخل بازه باز $(a, b)$ دقیقاً دارای $n-1$ ریشه (گره) است و ریشه‌های دو مد متوالی یک‌درمیانند.',
           },
           {
-            label: 'خلاصه جدول ۴ جزوه (۵ حالت مرزی استاندارد)',
-            formula: '\\text{Dirichlet: } \\lambda_n = (n\\pi/L)^2 \\quad , \\quad \\text{Neumann: } \\lambda_0 = 0, \\; \\lambda_n = (n\\pi/L)^2',
-            note: 'در شرایط مختلط مضارب فرد $\\lambda_n = (\\frac{(2n-1)\\pi}{2L})^2$ ظاهر می‌شوند.',
+            label: 'خلاصه ۵ حالت مرزی استاندارد برای $y\'\' + \\lambda y = 0$ روی $[0, L]$',
+            formula: '\\text{D-D: } \\sin\\!\\left(\\tfrac{n\\pi x}{L}\\right) \\; , \\; \\text{N-N: } 1, \\cos\\!\\left(\\tfrac{n\\pi x}{L}\\right) \\; , \\; \\text{D-N: } \\sin\\!\\left(\\tfrac{(2n-1)\\pi x}{2L}\\right)',
+            note: 'حالت چهارم (N-D) دارای مقادیر ویژه $\\lambda_n = \\left(\\frac{(2n-1)\\pi}{2L}\\right)^2$ و توابع ویژه $\\cos\\!\\left(\\frac{(2n-1)\\pi x}{2L}\\right)$ است. حالت پنجم (متناوب روی $[-L, L]$) شامل $\\lambda_0 = 0$ با $y_0 = 1$ و $\\lambda_n = \\left(\\frac{n\\pi}{L}\\right)^2$ با دو تابع ویژه متقارن $\\cos\\!\\left(\\frac{n\\pi x}{L}\\right)$ و $\\sin\\!\\left(\\frac{n\\pi x}{L}\\right)$ است.',
           },
         ],
         conceptualPoints: [
           'مقدار ویژه $\\lambda_0 = 0$ فقط زمانی پذیرفته می‌شود که جواب خطی $y = Ax + B$ با شرایط مرزی منجر به جواب غیرصفر پایدار شود (حالت نیومن یا متناوب).',
-          'در شرایط دیریکله و مختلط، $\\lambda = 0$ همواره منجر به جواب بدیهی $y \\equiv 0$ شده و مقدار ویژه نیست.',
+          'در شرایط دیریکله (D-D) و مختلط (D-N یا N-D)، $\\lambda = 0$ همواره منجر به جواب بدیهی $y \\equiv 0$ شده و مقدار ویژه نیست.',
+          'مقایسه ۵ حالت استاندارد: فقط حالت متناوب روی $[-L, L]$ مقادیر ویژه با مرتبه چندگانگی ۲ (زوج $\\cos$ و $\\sin$ هم‌فرکانس) تولید می‌کند؛ چهار حالت دیگر ساده هستند.',
         ],
       },
       {
@@ -4342,7 +4741,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'فرض بسط جواب بر حسب توابع ویژه مسئله همگن متناظر',
             formula: 'u_{tt} = a^2 u_{xx} + g(x,t) \\quad , \\quad u(x,t) = \\sum_{n=1}^{\\infty} G_n(t) \\sin\\left(\\frac{n\\pi x}{L}\\right)',
-            note: 'گام اول همیشه حل مسئله همگن متناظر برای یافتن مقادیر و توابع ویژه است (مثال ۵۱ جزوه).',
+            note: 'گام اول همیشه حل مسئله همگن متناظر برای یافتن مقادیر و توابع ویژه (مثلاً $\\sin(n\\pi x/L)$ در دو سر ثابت) است.',
           },
           {
             label: 'معادله نوسانی تحریک‌شده برای هر ضریب زمانی',
@@ -4361,7 +4760,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           },
         ],
         conceptualPoints: [
-          'ساختار سه‌گامه حل: نخست مسئله همگن متناظر و توابع ویژه، سپس بسط جواب و استخراج ODE هر ضریب، و در پایان برقراری شرایط اولیه. این اسکلت در تمام مثال‌های ۵۱ تا ۵۳ جزوه یکسان است.',
+          'ساختار سه‌گامه حل: نخست مسئله همگن متناظر و توابع ویژه، سپس بسط جواب و استخراج ODE هر ضریب، و در پایان برقراری شرایط اولیه. این اسکلت هم برای معادله موج غیرهمگن با چشمه و هم برای مرزهای غیرهمگن یکسان است.',
           'اگر چشمه در فضا خودش یک تابع ویژه باشد (مثل $g = \\sin x$ روی $(0,\\pi)$)، تمام مدها به‌جز همان مد صفر می‌شوند و مسئله به یک ODE تکی ساده فرو می‌کاهد؛ بهترین سناریوی امتحانی.',
           'تقسیم کار جواب عمومی و خصوصی: بخش عمومی ارتعاش آزاد تار و بخش خصوصی «پیروی از نیروی خارجی» است؛ شرایط اولیه فقط ثابت‌های بخش عمومی را تنظیم می‌کنند.',
         ],
@@ -4376,7 +4775,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'دیریکله غیرهمگن: $u(0,t) = P(t)$ و $u(L,t) = Q(t)$',
             formula: 'u(x,t) = w(x,t) + a x + b \\quad , \\quad b = P(t) \\quad , \\quad a = \\frac{Q(t) - P(t)}{L} \\implies w(0,t) = w(L,t) = 0',
-            note: 'خط راست متصل‌کننده دو مقدار مرزی، بار غیرهمگن را جذب می‌کند (مثال ۵۳ جزوه).',
+            note: 'خط راست متصل‌کننده دو مقدار مرزی، بار غیرهمگن مرزها را جذب می‌کند و بخش باقی‌مانده $v$ دارای مرزهای صفر می‌شود.',
           },
           {
             label: 'نیومن غیرهمگن: $u_x(0,t) = P(t)$ و $u_x(L,t) = Q(t)$',
@@ -4390,7 +4789,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           },
         ],
         conceptualPoints: [
-          'این دستورالعمل کاملاً مستقل از نوع PDE است و در جزوه برای هر دو معادله گرما و موج ارائه شده: مسئله ۵۳ (گرما با مرزهای $t$-وابسته) با همین قالب حل می‌شود.',
+          'این دستورالعمل کاملاً مستقل از نوع PDE است و هم برای معادله موج و هم برای معادله گرما با مرزهای وابسته به زمان $g_1(t), g_2(t)$ عیناً با همین جابه‌جایی خطی به کار می‌رود.',
           'همیشه پس از تغییر متغیر، هر سه چیز را از نو بنویسید: معادله، شرایط مرزی و شرط اولیه. فراموش کردن اصلاح شرط اولیه $w(x,0)$ شایع‌ترین خطای امتحانی این روش است.',
           'اگر مرزها ثابت باشند (مثل $u(L,t) = 1$)، تابع کمکی مستقل از زمان است، چشمه‌ای اضافه نمی‌شود و مسئله $w$ کاملاً همگن می‌شود؛ دقیقاً همان تجزیه حالت ماندگار و گذرای بخش گرما.',
         ],
@@ -4405,7 +4804,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'سه حالت $\\lambda$ و تنها بازمانده: $\\lambda = \\omega^2 > 0$',
             formula: 'X\'\' + \\lambda X = 0 \\; , \\; X\'(0) = 0 \\; , \\; \\lim_{x \\to \\infty} X(x) < \\infty \\implies X_\\omega(x) = \\cos(\\omega x) \\quad (\\omega > 0)',
-            note: 'برای $\\lambda = -\\omega^2$ توابع هذلولوی و برای $\\lambda = 0$ جواب خطی، در بی‌نهایت منفجر می‌شوند (مثال ۵۷ جزوه).',
+            note: 'برای $\\lambda = -\\omega^2$ توابع هذلولوی $e^{\\pm\\omega x}$ و برای $\\lambda = 0$ جواب خطی $Ax + B$، در بی‌نهایت منفجر می‌شوند و حذف می‌گردند.',
           },
           {
             label: 'جواب کلی به‌صورت انتگرال فوریه کسینوسی',
@@ -4455,7 +4854,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         conceptualPoints: [
           'جواب دالامبر بدون هیچ سری یا انتگرال نامعینی، دقیق است؛ چون معادله موج برگشت‌پذیر و هموارکننده نیست، شکل موج اولیه مسیر خود را تا بی‌نهایت حفظ می‌کند.',
           'اتصال به تبدیل فوریه: عامل $\\cos(a\\omega t)$ معادل میانگین‌گیری از طیف در $\\pm \\omega$ است که همان دو موج مسیردار را می‌سازد؛ دو زبان، یک واقعیت.',
-          'روش جداسازی متغیرها در دامنه بیکران (مثال ۵۵ جزوه برای گرما و نسخه موج آن) دقیقاً همین جواب دالامبر را به شکل انتگرال فوریه بازسازی می‌کند.',
+          'روش جداسازی متغیرها در دامنه بیکران (چه برای معادله گرما و چه برای معادله موج) دقیقاً همین ساختار انتگرال فوریه را بازسازی می‌کند که در معادله موج به صورت بسته دالامبر ساده می‌شود.',
         ],
       },
       {
@@ -4507,7 +4906,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'شرط کرانداری در دامنه بیکران به‌عنوان شرط مرزی',
             formula: '\\lim_{x \\to \\pm \\infty} u(x,t) < \\infty',
-            note: 'در دامنه‌های بی‌کران این شرط کمکی (صریح در صفحه ۱۸۵ جزوه) جای شرایط مرزی عددی را می‌گیرد و حالت‌های $\\lambda \\le 0$ را حذف می‌کند.',
+            note: 'در دامنه‌های بی‌کران این شرط کمکی (شرط فیزیکی کرانداری) جای شرایط مرزی عددی را می‌گیرد و حالت‌های $\\lambda \\le 0$ را حذف می‌کند.',
           },
           {
             label: 'قلمرو تأثیر و سرعت متناهی',
@@ -4518,7 +4917,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         conceptualPoints: [
           'یکتایی موج را می‌توان مستقیماً با بسط مدها هم دید: ضرایب فوریه داده‌ها یکتا هستند، پس ترکیب مدها نیز یکتاست؛ انتگرال انرژی نسخه بدون سری همین ادعاست.',
           'برخلاف گرما، مسئله موج به سمت گذشته ($t < 0$) هم خوش‌طرح است؛ فرم دالامبر برای $t$ منفی به همان خوبی کار می‌کند.',
-          'قضیه کرانداری برای توابع $\\sin$ و $\\cos$ ($|\\sin| \\le 1$) دلیل زنده ماندن طیف پیوسته $\\omega > 0$ در دامنه بی‌کران است؛ عین استدلال صفحه‌های ۱۸۶ تا ۱۸۸ جزوه.',
+          'قضیه کرانداری برای توابع $\\sin$ و $\\cos$ ($|\\sin(\\omega x)| \\le 1$ و $|\\cos(\\omega x)| \\le 1$) دلیل زنده ماندن طیف پیوسته $\\omega > 0$ در دامنه بی‌کران است.',
         ],
       },
     ],
@@ -4700,7 +5099,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'طبق جدول تغییر متغیر دیریکله، $u = w + ax + b$ با مقایسه دو مرز: $w(0,t) = 0$ ایجاب می‌کند $b = 0$ و $w(\\pi,t) = 0$ می‌خواهد $a\\pi + 0 = \\pi$:',
             formula: 'a = 1 \\; , \\; b = 0 \\implies u(x,t) = w(x,t) + x',
-            whyHint: 'خط راست $y = x$ هر دو مقدار مرزی را دقیقاً برآورده می‌کند و برخلاف مرزهای $t$-دار مثال ۵۳ جزوه، مستقل از زمان است.',
+            whyHint: 'خط راست $y = x$ هر دو مقدار مرزی $u(0,t)=0$ و $u(\\pi,t)=\\pi$ را دقیقاً برآورده می‌کند و برخلاف مرزهای وابسته به زمان، مستقل از $t$ است.',
           },
           {
             stepNumber: 2,
@@ -4761,7 +5160,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'مسئله ویژه‌مقداری $X\'\' + \\lambda X = 0$ با $X\'(0) = 0$ و کرانداری در بی‌نهایت فقط برای $\\lambda = \\omega^2 > 0$ جواب غیربدیهی دارد:',
             formula: 'X_\\omega(x) = \\cos(\\omega x) \\quad , \\quad T_\\omega(t) = A(\\omega)\\cos(3\\omega t) + B(\\omega)\\sin(3\\omega t)',
-            whyHint: 'حالت‌های هذلولوی ($\\lambda = -\\omega^2$) و خطی ($\\lambda = 0$) در $x \\to \\infty$ منفجر می‌شوند و با شرط کرانداری حذف می‌شوند (صفحات ۱۹۷ و ۱۹۸ جزوه).',
+            whyHint: 'حالت‌های هذلولوی ($\\lambda = -\\omega^2$) و خطی ($\\lambda = 0$) در $x \\to \\infty$ منفجر می‌شوند و با شرط کرانداری حذف می‌شوند.',
           },
           {
             stepNumber: 2,
@@ -4847,7 +5246,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         title: 'تشدید کامل: چشمه متناوب هم‌فرکانس با مد اول و رشد خطی دامنه',
         difficulty: 'پیشرفته (تکمیلی)',
         problemStatement:
-          'به مسئله تمرین صفحه ۱۶۶ جزوه این‌بار چشمه متناوب هم‌فرکانس بدهیم: $u_{tt} = u_{xx} + \\sin(x)\\sin(t)$ روی $(0, \\pi)$ با دو سر ثابت و شرایط اولیه صفر. نشان دهید جواب مد اول جمله‌ای با رشد خطی در زمان دارد و مفهوم تشدید (Resonance) را توضیح دهید.',
+          'معادله موج غیرهمگن با چشمه متناوب هم‌فرکانس با مد اول را حل کنید: $u_{tt} = u_{xx} + \\sin(x)\\sin(t)$ روی بازه $(0, \\pi)$ با دو سر ثابت $u(0,t) = u(\\pi,t) = 0$ و شرایط اولیه صفر $u(x,0) = u_t(x,0) = 0$. نشان دهید جواب مد اول جمله‌ای با رشد خطی در زمان دارد و مفهوم تشدید (Resonance) را توضیح دهید.',
         problemFormula: 'u_{tt} = u_{xx} + \\sin(x)\\sin(t) \\quad , \\quad u(x,0) = 0 \\; , \\quad u_t(x,0) = 0 \\quad , \\quad u(0,t) = u(\\pi,t) = 0',
         finalAnswerFormula: 'u(x,t) = \\left[ \\frac{1}{2}\\sin(t) - \\frac{t}{2}\\cos(t) \\right] \\sin(x)',
         steps: [
@@ -4948,7 +5347,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         ],
         correctIndex: 0,
         explanation:
-          'برای $\\lambda = -\\omega^2$ جواب $c_1 e^{\\omega x} + c_2 e^{-\\omega x}$ و برای $\\lambda = 0$ جواب خطی $c_1 + c_2 x$ هر دو در بی‌نهایت منفجر می‌شوند. فقط $\\sin$ و $\\cos$ (حالت $\\lambda = \\omega^2 > 0$) کراندارند؛ دقیقاً استدلال صفحه‌های ۱۸۶ تا ۱۸۸ جزوه.',
+          'برای $\\lambda = -\\omega^2$ جواب $c_1 e^{\\omega x} + c_2 e^{-\\omega x}$ و برای $\\lambda = 0$ جواب خطی $c_1 + c_2 x$ هر دو در بی‌نهایت منفجر می‌شوند (مگر با ضریب صفر). فقط $\\sin(\\omega x)$ و $\\cos(\\omega x)$ (حالت $\\lambda = \\omega^2 > 0$) در تمام خط کراندارند.',
       },
       {
         id: 'q6_m7',
@@ -5014,7 +5413,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             note: '$\\Delta$ (لاپلاسین) جمع مشتقات دوم تمام جهت‌هاست؛ حالت پایا یعنی پروفایل دما دیگر با زمان تغییر نمی‌کند.',
           },
           {
-            label: 'تعریف تابع همساز (تعریف ۷ جزوه، صفحه ۲۴۴)',
+            label: 'تعریف تابع همساز (Harmonic Function)',
             formula: 'u(x,y) \\text{ همساز است اگر } u \\in C^2 \\text{ باشد و } \\Delta u = 0 \\text{ در تمام } D \\text{ برقرار باشد}',
             note: 'همساز بودن یک خاصیت موضعی است؛ $u$ باید در تمام ناحیه و نه فقط روی مرزها معادله را ارضا کند.',
           },
@@ -5040,7 +5439,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         title: 'لاپلاس در مستطیل کراندار: انتخاب جهت جداسازی و ظهور توابع هیپربولیک',
         pdfPages: 'صفحات ۱۳۴ تا ۱۳۸ (مثال ۴۷)',
         summary:
-          'در مستطیل $0 < x < a$ و $0 < y < b$، جهت مسئله اشتورم-لیوویل را جایی می‌گذاریم که دو شرط مرزی همگن روبه‌روی هم باشند. در مثال ۴۷ جزوه دو شرط $x$-دار همگن‌اند ($u(0,y) = u(a,y) = 0$)؛ پس توابع ویژه سینوسی $\\sin(n\\pi x/a)$ می‌شوند و معادله $y$ با جواب‌های $\\cosh$ و $\\sinh$ حل می‌شود.',
+          'در مستطیل $0 < x < a$ و $0 < y < b$، جهت مسئله اشتورم-لیوویل را جایی می‌گذاریم که دو شرط مرزی همگن روبه‌روی هم باشند. مثلاً وقتی دو شرط $x$-دار همگن باشند ($u(0,y) = u(a,y) = 0$)، توابع ویژه سینوسی $\\sin(n\\pi x/a)$ می‌شوند و معادله $y$ با جواب‌های $\\cosh$ و $\\sinh$ حل می‌شود.',
         keyFormulas: [
           {
             label: 'جداسازی متغیرها و دو معادله حاصل',
@@ -5064,7 +5463,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         ],
         conceptualPoints: [
           'قاعده طلایی انتخاب جهت: مسئله اشتورم-لیوویل در متغیری است که دو شرط همگن روبه‌رو دارد؛ بقیه شرط‌ها برای تعیین ضرایب نگه داشته می‌شوند.',
-          'اگر داده روی چند لبه غیرصفر باشد، اصل برهم‌نهی را به کار می‌بریم: مسئله را به چند مسئله «تک‌لبه‌داده» تقسیم کرده و جواب‌ها را جمع می‌کنیم (همان تمرین صفحه ۱۳۸ جزوه با داده روی دو ضلع عمودی).',
+          'اگر داده روی چند لبه غیرصفر باشد، اصل برهم‌نهی را به کار می‌بریم: مسئله را به چند مسئله «تک‌لبه‌داده» (هر کدام با سه لبه صفر و یک لبه غیرصفر) تقسیم کرده و جواب‌ها را جمع می‌کنیم.',
           'شبیه $\\sinh$ نسبت به $n$ رشد نمایی دارد؛ پس تقسیم بر آن ضریب مدهای بالا را شدیداً کوچک می‌کند و جواب در عمق مستطیل به‌سرعت هموار می‌شود.',
         ],
       },
@@ -5153,7 +5552,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             note: 'جمله مرزی ظاهرشده دقیقاً همان داده‌ای است که در دست داریم؛ با دیریکله جمله سینوسی و با نیومن جمله کسینوسی معلوم می‌شود.',
           },
           {
-            label: 'قاعده انتخاب صریح جزوه (صفحه ۲۱۴)',
+            label: 'قاعده انتخاب نوع تبدیل در مرز $x = 0$',
             formula: 'u(0,t) \\text{ داده شده} \\Rightarrow \\mathcal{F}_s \\quad ; \\quad u_x(0,t) \\text{ داده شده} \\Rightarrow \\mathcal{F}_c',
           },
           {
@@ -5225,7 +5624,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             note: 'با انتگرال‌گیری جزء‌به‌جزء (هویت انرژی)، کرانداری انتگرال گرادیان تفاوت، یکتایی را می‌دهد.',
           },
           {
-            label: 'پل به آنالیز مختلط (صفحه ۲۴۴)',
+            label: 'پل به آنالیز مختلط (توابع تحلیلی)',
             formula: 'f(z) = u(x,y) + i\\,v(x,y) \\text{ تحلیلی} \\implies \\Delta u = 0 \\quad , \\quad \\Delta v = 0',
             note: 'از معادلات کوشی-ریمان نتیجه می‌شود بخش حقیقی و موهومی توابع تحلیلی همگام و هر دو همسازند.',
           },
@@ -5333,7 +5732,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
               'معادله $\\Phi\'\' - n^2\\pi^2 \\Phi = 0$ با $\\Phi(0) = 0$ جواب $\\Phi_n = \\sinh(n\\pi \\theta)$ می‌دهد. توسعه $1$ برحسب $R_n$ با تعامد وزن $\\frac{1}{r}$ (از فرم خودالحاقی $(rR\')\' + kR/r = 0$):',
             formula:
               '\\langle 1, R_n \\rangle_{1/r} = \\int_1^e \\frac{\\sin(n\\pi \\ln r)}{r} dr \\xrightarrow{t = \\ln r} \\int_0^1 \\sin(n\\pi t) dt = \\frac{1-(-1)^n}{n\\pi} \\quad , \\quad \\| R_n \\|^2_{1/r} = \\frac{1}{2}',
-            highlightNote: 'تغییر متغیر $t = \\ln r$ دقیقاً همان استدلال صفحه ۱۴۸ جزوه است: $\\| R_n \\|^2 = \\int_0^1 \\sin^2(n\\pi t) dt = \\frac{1}{2}$.',
+            highlightNote: 'تغییر متغیر $t = \\ln r$ (با $dt = dr/r$) مستقیماً نرم وزن‌دار را به انتگرال استاندارد تبدیل می‌کند: $\\| R_n \\|^2 = \\int_0^1 \\sin^2(n\\pi t) \\, dt = \\frac{1}{2}$.',
           },
           {
             stepNumber: 5,
@@ -5370,7 +5769,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'چون $y \\to \\infty$ باید $u$ کراندار بماند، $c_1 = 0$ و فقط میرا باقی می‌ماند:',
             formula: 'u(x,y) = \\sum_n A_n e^{-n\\pi y} \\sin(n\\pi x)',
-            whyHint: 'این دقیقاً استدلال صفحه ۲۰۳ جزوه است؛ $e^{+n\\pi y}$ در عمق بی‌نهایت منفجر می‌شود.',
+            whyHint: 'با رشد عمق ($y \\to \\infty$) جمله $e^{+n\\pi y}$ بی‌کران می‌شود؛ بنابراین شرط کرانداری در بی‌نهایت ضریب آن را صفر می‌کند.',
           },
           {
             stepNumber: 3,
@@ -5449,7 +5848,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         title: 'پتانسیل نوار با تبدیل فوریه کسینوسی در متغیر عمق',
         difficulty: 'پیشرفته (تکمیلی)',
         problemStatement:
-          'دمای حالت پایا نوار صفحاتی نازک $0 < x < \\pi$ و $y > 0$ را از مسئله لاپلاس زیر بیابید: لبه چپ صفر ($u(0,y) = 0$)، لبه راست داده نمایی ($u(\\pi,y) = e^{-y}$) و لبه پایین عایق است ($u_y(x,0) = 0$). طبق قاعده انتخاب جزوه، نیومن بودن شرط پایین یعنی تبدیل کسینوسی در $y$.',
+          'دمای حالت پایا نوار صفحاتی نازک $0 < x < \\pi$ و $y > 0$ را از مسئله لاپلاس زیر بیابید: لبه چپ صفر ($u(0,y) = 0$)، لبه راست داده نمایی ($u(\\pi,y) = e^{-y}$) و لبه پایین عایق است ($u_y(x,0) = 0$). چون شرط مرزی در $y = 0$ از نوع نیومن است، از تبدیل کسینوسی فوریه در متغیر $y$ استفاده می‌کنیم.',
         problemFormula: 'u_{xx} + u_{yy} = 0 \\quad (0 < x < \\pi,\\; y > 0) \\quad , \\quad u(0,y) = 0 \\quad , \\quad u(\\pi,y) = e^{-y} \\quad , \\quad u_y(x,0) = 0',
         finalAnswerFormula: 'u(x,y) = \\sqrt{ \\frac{2}{\\pi} } \\int_0^{\\infty} \\frac{ \\sinh(\\omega x) \\cos(\\omega y) }{ (1 + \\omega^2) \\sinh(\\omega \\pi) } \\, d\\omega',
         steps: [
@@ -5457,7 +5856,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             stepNumber: 1,
             title: 'گام ۱: انتخاب تبدیل کسینوسی بر اساس شرط نیومن',
             explanation:
-              'متغیر نیمه‌نامتناهی $y$ است و شرط مرزی‌اش نیومن ($u_y(x,0) = 0$)؛ پس طبق صفحه ۲۱۴ جزوه تبدیل کسینوسی می‌گیریم:',
+              'متغیر نیمه‌نامتناهی $y$ است و شرط مرزی‌اش نیومن ($u_y(x,0) = 0$)؛ پس در قاعده مشتق تبدیل کسینوسی دقیقاً همین داده ظاهر می‌شود و تبدیل کسینوسی می‌گیریم:',
             formula:
               'U_c(x, \\omega) = \\sqrt{ \\frac{2}{\\pi} } \\int_0^{\\infty} u(x,y) \\cos(\\omega y) \\, dy',
           },
@@ -5659,7 +6058,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         ],
         correctIndex: 0,
         explanation:
-          'در قاعده مشتق سینوسی، جمله مرزی ظاهرشده دقیقاً $\\sqrt{2/\\pi}\\,w\\,u(0,t)$ است که معلوم است؛ پس دیریکله سینوسی می‌خواهد. در مقابل نیومن ($u_x(0,t)$ معلوم) کسینوسی می‌خواهد (صفحه ۲۱۴ جزوه).',
+          'در قاعده مشتق سینوسی، جمله مرزی ظاهرشده دقیقاً $\\sqrt{2/\\pi}\\,w\\,u(0,t)$ است که معلوم است؛ پس شرط دیریکله تبدیل سینوسی می‌خواهد. در مقابل در شرط نیومن ($u_x(0,t)$ معلوم) جمله مرزی تبدیل کسینوسی ظاهر می‌شود و کسینوسی مناسب است.',
       },
       {
         id: 'q6_m8',
@@ -5761,12 +6160,12 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'معادلات کوشی-ریمان در مختصات کارتی',
             formula: "u_x = v_y \\quad , \\quad u_y = -v_x \\quad ; \\quad f'(z) = u_x + iv_x",
-            note: 'اگر مشتقات جزئی اول در همسایگی پیوسته باشند، برقراری کوشی-ریمان شرط کافی مشتق‌پذیری است (قضیه ۱۹ جزوه).',
+            note: 'اگر مشتقات جزئی اول در یک همسایگی پیوسته باشند، برقراری معادلات کوشی-ریمان شرط کافی مشتق‌پذیری مختلط است.',
           },
           {
             label: 'کوشی-ریمان در مختصات قطبی',
             formula: "r\\,u_r = v_\\theta \\quad , \\quad u_\\theta = -r\\,v_r \\quad ; \\quad f'(z) = e^{-i\\theta}(u_r + iv_r)",
-            note: 'نسخه قطبی (قضیه ۲۰ جزوه) برای توابعی مانند $z^n$ و $\\ln z$ که طبیعتشان قطبی است سریع‌تر کار می‌کند.',
+            note: 'نسخه قطبی برای توابعی مانند $z^n$ و $\\ln z$ که طبیعتشان قطبی است سریع‌تر کار می‌کند.',
           },
           {
             label: 'دو نمونه ضد: $\\bar{z}$ هیچ‌جا و $|z|^2$ فقط در مبدأ مشتق‌پذیر',
@@ -5775,7 +6174,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           },
         ],
         conceptualPoints: [
-          'حد مختلط مسیر-وابسته است: برای $f(z) = \\bar{z}/z$ در $z = 0$، حد روی محور حقیقی $-1$ و روی محور موهومی $+1$ است؛ پس حد وجود ندارد (مثال ۶۹/۷۰ جزوه).',
+          'حد مختلط مسیر-وابسته است: برای $f(z) = \\bar{z}/z$ در $z = 0$، حد روی محور حقیقی ($z = x$) برابر $-1$ و روی محور موهومی ($z = iy$) برابر $+1$ است؛ چون مقدار حد به مسیر وابسته است، حد وجود ندارد.',
           'مشتق‌پذیری مختلط چنان قوی است که با پیوستگی مشتقات، دو معادله اسکالر کوشی-ریمان معادل کامل آن می‌شود؛ در متغیر حقیقی هیچ معادل دو-معادله‌ای وجود ندارد.',
           'تابع $f(z) = z$ به‌عنوان تابع مختلط هیچ‌جا مشتق‌پذیر نیست اما $f(z) = z^2$ همه‌جا مشتق‌پذیر است؛ تفاوت $\\bar z$ با $z$ تمام ماجرا است و دلیل جادوی آنالیز مختلط همین است.',
         ],
@@ -5788,7 +6187,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           'بخش حقیقی و موهومی هر تابع تحلیلی همیشه همسازند ($\\Delta u = \\Delta v = 0$)؛ برعکسش هم نیمه‌راه کار می‌کند: از هر تابع همساز $u$ می‌توان با انتگرال‌گیری از معادلات کوشی-ریمان، مزدوج همساز $v$ را بازسازی کرد و تابع تحلیلی $f = u + iv$ را ساخت. این حلقه، آنالیز مختلط را دقیقاً به فصل معادله لاپلاس می‌بندد.',
         keyFormulas: [
           {
-            label: 'تعریف تابع همساز (تعریف ۷ جزوه) و پیامد تحلیلی بودن',
+            label: 'تعریف تابع همساز و پیامد تحلیلی بودن',
             formula: '\\Delta u = u_{xx} + u_{yy} = 0 \\quad ; \\quad f \\text{ تحلیلی} \\implies \\Delta u = 0 \\; , \\; \\Delta v = 0',
             note: 'با جایگذاری کوشی-ریمان در همسایگی: $u_{xx} + u_{yy} = (v_y)_x + (-v_x)_y = 0$.',
           },
@@ -5803,7 +6202,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             note: 'پس از یافتن $v$، جایگذاری $x$ و $y$ برحسب $z$ و $\\bar{z}$ فرم بسته $f(z)$ را می‌دهد.',
           },
           {
-            label: 'مثال الگو: $u = 2e^x \\sin y$ (مثال ۸۰ جزوه)',
+            label: 'مثال الگو: مزدوج همساز $u = 2e^x \\sin y$',
             formula: 'v_y = 2e^x \\sin y \\implies v = -2e^x \\cos y + \\varphi(x) \\; , \\; \\varphi\'(x) = 0 \\implies f(z) = -2ie^z + ic',
             note: 'مزدوج همساز تا یک ثابت حقیقی یکتاست؛ همین آزادی، جمله ثابت $f$ را کنترل می‌کند.',
           },
@@ -5863,7 +6262,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'قضیه کوشی-گورسا (قضیه ۲۹) و شکل توسعه‌یافته آن',
             formula: 'f \\text{ تحلیلی درون و روی } C \\implies \\oint_C f(z)\\,dz = 0',
-            note: 'اگر تنها نقاط غیرتحلیلی $c_1, c_2$ داخل مسیر باشند (یادداشت ۴.۹)، انتگرال اصلی برابر جمع انتگرال روی دایره‌های کوچک اطراف آن نقاط است.',
+            note: 'اگر تنها نقاط غیرتحلیلی $c_1, c_2$ داخل مسیر باشند (اصل تغییر شکل کانتور)، انتگرال اصلی برابر جمع انتگرال روی دایره‌های کوچک اطراف آن نقاط است.',
           },
           {
             label: 'فرمول انتگرالی کوشی و مشتق‌های آن',
@@ -5871,7 +6270,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             note: 'مقدار تابع در یک نقطه درونی، مقدار انتگرال روی مرز را کاملاً تعیین می‌کند؛ هیچ نظیری در آنالیز حقیقی وجود ندارد.',
           },
           {
-            label: 'الگوی مثال ۹۳ جزوه: انتگرال با شاخه اصلی لگاریتم',
+            label: 'الگوی کاربردی: انتگرال با شاخه اصلی لگاریتم $\\operatorname{Ln}(z)$',
             formula: '\\oint_{|z - i| = \\frac{1}{2}} z^2 \\mathrm{Ln}\\!\\left( \\frac{z+1}{z-1} \\right) dz = 2\\pi i \\cdot i^2 \\cdot \\mathrm{Ln}(-i) = -\\pi^2',
             note: 'نقاط غیرتحلیلی شاخه اصلی ($\\mathrm{Re}\\,\\frac{z+1}{z-1} \\le 0$) بیرون دایره‌اند؛ پس فقط فرمول کوشی در $z = i$ با $\\mathrm{Ln}(-i) = -\\frac{\\pi i}{2}$ کار می‌کند.',
           },
@@ -5892,7 +6291,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'شعاع همگرایی سری توانی با آزمون ریشه/نسبت',
             formula: '\\frac{1}{R} = \\lim_{n \\to \\infty} \\sqrt[n]{|a_n|} = \\lim_{n \\to \\infty} \\left| \\frac{a_{n+1}}{a_n} \\right|',
-            note: 'مثال ۹۵ جزوه: $a_n = (1+i)^n/n$ می‌دهد $R = 1/\\sqrt{2}$؛ همگرایی در $|z| < R$ و واگرایی در $|z| > R$.',
+            note: 'نمونه: برای $a_n = (1+i)^n/n$ داریم $|a_n|^{1/n} = \\sqrt{2}/n^{1/n} \\to \\sqrt{2}$، پس $R = 1/\\sqrt{2}$؛ همگرایی در $|z| < R$ و واگرایی در $|z| > R$.',
           },
           {
             label: 'قضیه تیلور و سری مکلورن (قضیه ۳۱ و تعریف ۱۴)',
@@ -5907,11 +6306,11 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'سری هندسی: ابزار اصلی بسط‌ها',
             formula: '\\frac{1}{1 - w} = \\sum_{n=0}^{\\infty} w^n \\quad (|w| < 1) \\quad , \\quad \\frac{1}{1 - w} = -\\sum_{n=1}^{\\infty} w^{-n} \\quad (|w| > 1)',
-            note: 'هر بسط لوران با فاکتورگیری و تطبیق با $1/(1-w)$ ساخته می‌شود؛ شرط $|w| < 1$ تعیین می‌کند کدام ناحیه مجاز است (مثال ۱۰۰ جزوه).',
+            note: 'هر بسط لوران با فاکتورگیری و تطبیق با سری هندسی $1/(1-w)$ ساخته می‌شود؛ شرط $|w| < 1$ تعیین می‌کند کدام حلقه همگرایی مجاز است.',
           },
         ],
         conceptualPoints: [
-          'یک نقطه، چند سری: $\\frac{1}{(z-1)(z-3)}$ حول $z_0 = 0$ در نواحی $|z| < 1$، $1 < |z| < 3$ و $|z| > 3$ سه سری لوران متفاوت دارد (مثال ۱۰۰ جزوه)؛ همیشه ابتدا ناحیه را مشخص کنید.',
+          'یک نقطه، چند سری: $\\frac{1}{(z-1)(z-3)}$ حول $z_0 = 0$ در نواحی $|z| < 1$، $1 < |z| < 3$ و $|z| > 3$ سه سری لوران متفاوت دارد؛ همیشه ابتدا ناحیه را مشخص کنید.',
           'قانون طلایی فاکتورگیری: جمله‌ای که باید به سری هندسی برود را طوری فاکتور می‌گیریم که باقیمانده به شکل $1/(1-w)$ با $|w| < 1$ درآید؛ ناحیه همگرایی از همان شرط خوانده می‌شود.',
           'نزدیک‌ترین نقطه غیرتحلیلی شعاع دیسک تیلور را می‌بندد: بسط $1/(1+z^2)$ حول $z_0 = 0$ دقیقاً در $|z| = 1$ می‌ایستد، هرچند تابع روی محور حقیقی کاملاً هموار است.',
         ],
@@ -5926,7 +6325,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'سه نوع نقطه تکین تنها از بسط لوران',
             formula: 'f = \\sum a_n (z - z_0)^n : \\begin{cases} \\text{برداشتنی} & a_n = 0 \\; (n < 0) \\\\ \\text{قطب مرتبه } m & a_{-m} \\ne 0 \\; , \\; a_n = 0 \\; (n < -m) \\\\ \\text{اساسی} & \\text{بی‌نهایت جمله توان منفی} \\end{cases}',
-            note: 'نمونه‌های جزوه: $\\sin z/z$ برداشتنی، $\\sinh z/z^4$ قطب مرتبه ۳ و $e^{1/z}$ اساسی (مثال‌های ۱۰۲ تا ۱۰۴).',
+            note: 'سه نمونه کلاسیک: $\\sin z/z$ در $0$ تکین برداشتنی، $\\sinh z/z^4$ در $0$ قطب مرتبه ۳ (چون $\\sinh z \\approx z + z^3/6$) و $e^{1/z}$ در $0$ تکین اساسی است.',
           },
           {
             label: 'تعریف مانده (تعریف ۱۷) و فرمول قطب مرتبه $m$ (قضیه ۳۳)',
@@ -5936,17 +6335,17 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
           {
             label: 'قضیه مانده‌ها (قضیه ۳۴)',
             formula: '\\oint_C f(z)\\,dz = 2\\pi i \\sum_{k} \\operatorname{Res}(f, z_k) \\quad , \\quad z_k \\text{ داخل } C',
-            note: 'فقط مانده نقاط داخل مسیر شمرده می‌شوند؛ برای چند تکین، نواحی را با دایره‌های کوچک جدا کنید (یادداشت ۴.۹).',
+            note: 'فقط مانده نقاط داخل مسیر شمرده می‌شوند؛ برای چند تکین درون مسیر، نواحی را با دایره‌های کوچک جدا کنید و مانده‌ها را جمع بزنید.',
           },
           {
-            label: 'الگوی مثال ۱۰۷ جزوه: مانده در تکین اساسی با بسط لوران',
+            label: 'الگوی کاربردی: مانده در تکین اساسی با بسط لوران',
             formula: '\\oint_C z e^{\\frac{z}{z-2}} dz = 2\\pi i \\operatorname{Res}(f, 2) = 2\\pi i \\cdot 6e = 12\\pi i e',
             note: 'در تکین اساسی فرمول قطب کار نمی‌کند؛ باید بسط لوران بنویسیم و ضریب $(z-2)^{-1}$ را بخوانیم.',
           },
         ],
         conceptualPoints: [
-          'در نقطه تکین برداشتنی مانده همیشه صفر است (یادداشت ۴.۱۲)؛ چون بسط لوران اصلاً جمله $(z-z_0)^{-1}$ ندارد.',
-          'تشخیص نوع تکین با حد: اگر $\\lim (z - z_0)f(z)$ متناهی باشد قطب ساده است؛ اگر $\\lim (z - z_0)^m f(z)$ برای هیچ $m$ موجود نباشد اساسی است (صفحات ۳۰۷ جزوه).',
+          'در نقطه تکین برداشتنی مانده همیشه صفر است؛ چون بسط لوران اصلاً جمله $(z-z_0)^{-1}$ ندارد.',
+          'تشخیص نوع تکین با حد: اگر $\\lim_{z \\to z_0} (z - z_0)f(z)$ متناهی و غیرصفر باشد قطب ساده است؛ اگر $\\lim_{z \\to z_0} (z - z_0)^m f(z)$ برای هیچ عدد صحیح $m$ موجود نباشد تکین اساسی است.',
           'قدرت واقعی قضیه مانده‌ها در مهندسی، محاسبه انتگرال‌های حقیقی ناسره است؛ همان انتگرال‌هایی که در فصل انتگرال فوریه با پارسوال حساب می‌شدند، این‌جا با جبری مانده‌ها بسته می‌شوند.',
         ],
       },
@@ -5975,7 +6374,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'اندازه $r = \\sqrt{12 + 4} = 4$ است. عدد در ربع چهارم است ($x > 0$, $y < 0$) پس آرگومان منفی است:',
             formula: '\\alpha = \\tan^{-1}\\left( \\frac{2}{\\sqrt{12}} \\right) = \\frac{\\pi}{6} \\implies \\sqrt{12} - 2i = 4e^{-\\frac{\\pi i}{6}}',
-            highlightNote: 'اگر کورکورانه $\\tan^{-1}(y/x)$ را بنویسید علامت زاویه را از دست می‌دهید؛ همیشه ربع صفحه را چک کنید (نکته صفحه ۲۲۴ جزوه).',
+            highlightNote: 'اگر کورکورانه $\\tan^{-1}(y/x)$ را بنویسید علامت زاویه را از دست می‌دهید؛ همیشه ربع صفحه $(x, y)$ را قبل از نوشتن آرگومان اصلی بررسی کنید.',
           },
           {
             stepNumber: 3,
@@ -6024,7 +6423,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'در نقطه دلخواه $z_0 \\ne 0$ دو مسیر متفاوت دو حد متفاوت می‌دهند ($\\Delta z \\to 0$ روی محور حقیقی یا موهومی):',
             formula: "\\Delta z = h: \\frac{f_1(z_0+h) - f_1(z_0)}{h} = 2x_0 + \\frac{h h}{h} + \\dots \\; , \\; \\Delta z = ik: \\text{حد متفاوت}",
-            highlightNote: 'نتیجه ظریف: $f_1$ در مبدأ مشتق‌پذیر است اما تحلیلی نیست؛ تحلیلی بودن یعنی مشتق‌پذیری در یک همسایگی کامل، نه یک نقطه (تعریف ۶ جزوه).',
+            highlightNote: 'نتیجه ظریف: $f_1$ فقط در مبدأ مشتق‌پذیر است اما در هیچ همسایگی مشتق‌پذیر نیست، پس تحلیلی نیست؛ تحلیلی بودن یعنی مشتق‌پذیری در یک همسایگی باز کامل، نه صرفاً یک نقطه.',
           },
           {
             stepNumber: 3,
@@ -6150,7 +6549,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'شاخه اصلی لگاریتم روی $w$ با $\\mathrm{Re}(w) \\le 0$ و $w = 0$ تعریف نمی‌شود؛ با $w = \\frac{z+1}{z-1}$ و تفکیک حقیقی/موهومی:',
             formula: '\\frac{z+1}{z-1} = \\frac{x^2 + y^2 - 1 - 2iy}{(x-1)^2 + y^2} \\implies \\begin{cases} \\mathrm{Im} = 0 \\Rightarrow y = 0 \\\\ \\mathrm{Re} \\le 0 \\Rightarrow x^2 \\le 1 \\end{cases}',
-            whyHint: 'نقاط ممنوعه پاره‌خط $[-1, 1]$ روی محور حقیقی است؛ دقیقاً تحلیل صفحه ۲۸۴ جزوه.',
+            whyHint: 'نقاط ممنوعه شامل محور حقیقی منفی و مبدأ برای $\\operatorname{Ln}(w)$ است؛ با $w = (z+1)/(z-1)$ این دقیقاً پاره‌خط بسته $[-1, 1]$ روی محور حقیقی می‌شود.',
           },
           {
             stepNumber: 2,
@@ -6179,7 +6578,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'با جایگذاری: $I = 2\\pi i \\cdot (-1) \\cdot \\left( -\\frac{\\pi i}{2} \\right) = \\pi^2 i^2 = -\\pi^2$:',
             formula: 'I = -\\pi^2 \\approx -9.87',
-            highlightNote: 'توجه به شاخه: اگر اشتباهاً آرگومان $+\\frac{\\pi}{2}$ برای $-i$ برداشت شود، جواب $+\\pi^2$ می‌شود؛ در نسخه چاپی جزوه همین علامت مثبت آمده اما آرگومان اصلی $-i$ برابر $-\\frac{\\pi}{2}$ است و جواب صحیح $-\\pi^2$ است.',
+            highlightNote: 'توجه به شاخه اصلی: آرگومان اصلی $-i$ برابر $-\\frac{\\pi}{2}$ است (در بازه $(-\\pi, \\pi]$) و جواب صحیح $-\\pi^2$ به دست می‌آید؛ انتخاب نادرست $+\\frac{\\pi}{2}$ علامت جواب را به خطا $+\\pi^2$ می‌کند.',
           },
         ],
       },
@@ -6247,7 +6646,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             stepNumber: 1,
             title: 'گام ۱: تشخیص نوع تکین $z = 2$',
             explanation:
-              'تابع $e^{\\frac{z}{z-2}}$ در $z = 2$ غیرتحلیلی است؛ چون نمایی از $\\frac{1}{z-2}$ دارد، بسط لوران بی‌نهایت جمله توان منفی خواهد داشت: تکین اساسی (مثال ۱۰۳ جزوه همین را برای $e^{1/z}$ نشان داد).',
+              'تابع $e^{\\frac{z}{z-2}}$ در $z = 2$ غیرتحلیلی است؛ چون با نوشتن $\\frac{z}{z-2} = 1 + \\frac{2}{z-2}$ به نمایی از $\\frac{1}{z-2}$ می‌رسیم، بسط لوران بی‌نهایت جمله با توان منفی خواهد داشت، پس تکین اساسی است.',
             formula: 'z = 2: \\; \\frac{z}{z-2} \\to \\infty \\implies \\text{تکین اساسی}',
           },
           {
@@ -6270,7 +6669,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'دو راه رسیدن به جمله $\\frac{1}{w}$ وجود دارد: $w \\times \\frac{2}{w^2}$ و $2 \\times \\frac{2}{w}$:',
             formula: 'a_{-1} = e \\left( 1 \\cdot 2 + 2 \\cdot 2 \\right) = 6e \\implies \\operatorname{Res}(f, 2) = 6e',
-            highlightNote: 'در تکین اساسی هیچ فرمول مشتقی‌ای وجود ندارد؛ تنها راه، بسط لوران و خواندن ضریب $(z - z_0)^{-1}$ است (یادداشت ۴.۱۳ جزوه).',
+            highlightNote: 'در تکین اساسی هیچ فرمول مشتقی‌ای وجود ندارد؛ تنها راه عمومی، نوشتن بسط لوران و خواندن ضریب $(z - z_0)^{-1}$ است.',
           },
           {
             stepNumber: 5,
@@ -6278,7 +6677,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
             explanation:
               'تنها تکین داخل مسیر $z = 2$ است؛ پس:',
             formula: 'I = 2\\pi i \\operatorname{Res}(f, 2) = 2\\pi i \\cdot 6e = 12\\pi i e',
-            highlightNote: 'مقایسه با مثال ۱۰۶ جزوه ($\\oint e^{\\frac{z}{z+i}} dz = 2\\pi e$): همان الگو با شمارش دقیق ضریب $w^{-1}$؛ دقت در جملات سری، تنها جای خطاست.',
+            highlightNote: 'مقایسه با حالت مشابه $\\oint e^{\\frac{z}{z+i}} dz$: با قرار دادن $w = z + i$ داریم $e^{1 - i/w} = e\\left(1 - \\frac{i}{w} + \\cdots\\right)$ و ضریب $w^{-1}$ برابر $-ie$ است؛ بنابراین حاصل انتگرال $2\\pi i(-ie) = 2\\pi e$ می‌شود.',
           },
         ],
       },
@@ -6286,7 +6685,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
     practiceQuestions: [
       {
         id: 'q1_m9',
-        question: 'شعاع همگرایی سری توانی $\\sum_{n=0}^{\\infty} \\frac{(1+i)^n}{n} z^n$ (مثال ۹۵ جزوه) چقدر است؟',
+        question: 'شعاع همگرایی سری توانی $\\sum_{n=0}^{\\infty} \\frac{(1+i)^n}{n} z^n$ چقدر است؟',
         options: [
           'R = \\frac{1}{\\sqrt{2}}',
           'R = \\sqrt{2}',
@@ -6334,7 +6733,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         ],
         correctIndex: 0,
         explanation:
-          'بسط $e^{1/z} = 1 + \\frac{1}{z} + \\frac{1}{2!z^2} + \\dots$ بی‌نهایت جمله با توان منفی دارد؛ پس تکین اساسی است (مثال ۱۰۳ جزوه). در تکین اساسی $\\lim (z-z_0)^m f(z)$ برای هیچ $m$ موجود نیست.',
+          'بسط $e^{1/z} = 1 + \\frac{1}{z} + \\frac{1}{2!z^2} + \\dots$ بی‌نهایت جمله با توان منفی دارد؛ پس تکین اساسی است. در تکین اساسی $\\lim_{z \\to z_0} (z-z_0)^m f(z)$ برای هیچ عدد صحیح $m$ موجود نیست.',
       },
       {
         id: 'q5_m9',
@@ -6351,7 +6750,7 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
       },
       {
         id: 'q6_m9',
-        question: 'مزدوج همساز تابع $u(x,y) = 2e^x \\sin y$ (مثال ۸۰ جزوه) کدام است؟',
+        question: 'مزدوج همساز تابع $u(x,y) = 2e^x \\sin y$ کدام است؟',
         options: [
           'v = -2e^x \\cos y + c',
           'v = 2e^x \\cos y + c',
@@ -6373,11 +6772,11 @@ const BASE_CURRICULUM_MODULES: CurriculumModule[] = [
         ],
         correctIndex: 0,
         explanation:
-          'تحلیلی بودن درون و روی مسیر بسته، انتگرال را دقیقاً صفر می‌کند (مثال ۹۱ و ۹۲ جزوه). عبارت $2\\pi i f(z_0)$ مربوط به فرمول انتگرالی کوشی است که وقتی به کار می‌آید که $z_0$ تکین داخل مسیر باشد و انتگرال از فرم $\\oint \\frac{f(z)}{z - z_0}dz$ باشد.',
+          'تحلیلی بودن درون و روی مسیر بسته، طبق قضیه کوشی-گورسا انتگرال را دقیقاً صفر می‌کند. عبارت $2\\pi i f(z_0)$ مربوط به فرمول انتگرالی کوشی است که وقتی به کار می‌آید که $z_0$ تکین داخل مسیر باشد و انتگرال از فرم $\\oint \\frac{f(z)}{z - z_0}dz$ باشد.',
       },
       {
         id: 'q8_m9',
-        question: 'مقدار $\\oint_C e^{\\frac{z}{z+i}}\\,dz$ که در آن $C$ منحنی بسته‌ای دور نقطه $z = -i$ است (مثال ۱۰۶ جزوه) چقدر است؟',
+        question: 'مقدار $\\oint_C e^{\\frac{z}{z+i}}\\,dz$ که در آن $C$ منحنی بسته‌ای دور نقطه $z = -i$ است چقدر است؟',
         options: [
           '2\\pi e',
           '2\\pi i e',

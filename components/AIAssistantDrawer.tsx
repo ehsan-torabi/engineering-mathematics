@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OPENAI_COMPATIBLE_PRESETS } from '@/lib/ai-settings';
 import type { SessionModuleContext } from '@/lib/ai-sessions';
@@ -86,13 +86,13 @@ export default function AIAssistantDrawer({
 
   const [internalPrompt, setInternalPrompt] = useState('');
   const inputPrompt = draftPrompt !== undefined ? draftPrompt : internalPrompt;
-  const setInputPrompt = (val: string) => {
+  const setInputPrompt = useCallback((val: string) => {
     if (onDraftPromptChange) {
       onDraftPromptChange(val);
     } else {
       setInternalPrompt(val);
     }
-  };
+  }, [onDraftPromptChange]);
 
   const handleSend = () => {
     const text = inputPrompt.trim();
@@ -103,13 +103,13 @@ export default function AIAssistantDrawer({
 
   // Direct-send channel for openAssistant(prompt) callers. While a stream is
   // running the prompt falls back to the composer instead of being dropped.
-  const sendNow = (prompt: string) => {
+  const sendNow = useCallback((prompt: string) => {
     if (isBusy) {
       setInputPrompt(prompt);
       return;
     }
     void sendMessage(prompt);
-  };
+  }, [isBusy, sendMessage, setInputPrompt]);
   const sendNowRef = useRef(sendNow);
   useEffect(() => {
     sendNowRef.current = sendNow;
@@ -183,18 +183,18 @@ export default function AIAssistantDrawer({
     >
       <div className="relative flex h-full w-full max-w-2xl flex-col border-s border-line-strong bg-surface shadow-2xl">
         {/* ── Header ── */}
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white">
-              <Bot className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white sm:h-9 sm:w-9">
+              <Bot className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
               <h2 className="truncate text-sm font-bold text-ink">
-                دستیار هوشمند درس
+                دستیار هوشمند
               </h2>
-              <div className="flex items-center gap-1.5 text-[11px] text-ink-3">
+              <div className="flex items-center gap-1.5 text-[10px] text-ink-3 sm:text-[11px]">
                 <span
-                  className={`inline-block h-2 w-2 rounded-full ${
+                  className={`inline-block h-2 w-2 shrink-0 rounded-full ${
                     serverStatus.checked
                       ? hasCredential
                         ? 'bg-ok'
@@ -209,33 +209,35 @@ export default function AIAssistantDrawer({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <div className="flex rounded-lg border border-line-strong bg-surface p-0.5">
               <button
                 type="button"
                 onClick={() => setActiveTab('chat')}
                 aria-pressed={activeTab === 'chat'}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                aria-label="گفتگو"
+                className={`flex min-h-[34px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition-colors sm:gap-1.5 sm:px-2.5 sm:py-1.5 ${
                   activeTab === 'chat'
                     ? 'bg-accent-solid text-white'
                     : 'text-ink-3 hover:text-ink'
                 }`}
               >
                 <MessageSquareText className="h-3.5 w-3.5" />
-                گفتگو
+                <span className="hidden sm:inline">گفتگو</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('settings')}
                 aria-pressed={activeTab === 'settings'}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                aria-label="تنظیمات"
+                className={`flex min-h-[34px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition-colors sm:gap-1.5 sm:px-2.5 sm:py-1.5 ${
                   activeTab === 'settings'
                     ? 'bg-accent-solid text-white'
                     : 'text-ink-3 hover:text-ink'
                 }`}
               >
                 <Settings2 className="h-3.5 w-3.5" />
-                تنظیمات
+                <span className="hidden sm:inline">تنظیمات</span>
               </button>
             </div>
 
@@ -243,7 +245,7 @@ export default function AIAssistantDrawer({
               href="/assistant"
               aria-label="باز کردن صفحهٔ کامل دستیار"
               title="صفحهٔ کامل دستیار و جلسات"
-              className="hidden h-8 w-8 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink sm:flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink sm:flex"
             >
               <Maximize2 className="h-4 w-4" />
             </Link>
@@ -252,9 +254,9 @@ export default function AIAssistantDrawer({
               type="button"
               onClick={onClose}
               aria-label="بستن دستیار هوشمند"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -262,9 +264,9 @@ export default function AIAssistantDrawer({
         {/* ══════════════════ CHAT ══════════════════ */}
         {activeTab === 'chat' ? (
           <>
-            {/* Context strip: shows the session's bound subject */}
-            <div className="flex items-center justify-between gap-2 border-b border-line bg-accent-soft/60 px-4 py-2 text-[11px]">
-              <div className="flex min-w-0 items-center gap-1.5 text-accent-deep dark:text-accent">
+            {/* Context strip: wraps cleanly on narrow phones */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-accent-soft/60 px-3 py-2 text-[11px] sm:px-4">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-accent-deep dark:text-accent">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
                 <span className="shrink-0">مبحث فعال:</span>
                 {boundContext ? (
@@ -273,7 +275,7 @@ export default function AIAssistantDrawer({
                   </strong>
                 ) : (
                   <span className="truncate text-ink-3">
-                    بدون مبحث فعال — پاسخ عمومی
+                    بدون مبحث فعال
                   </span>
                 )}
               </div>

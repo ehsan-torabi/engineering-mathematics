@@ -276,18 +276,18 @@ export default function InteractiveScratchpad({
 
   return (
     <>
-      {/* Floating Launcher Button (always accessible at bottom-left, offset from dev badge) */}
+      {/* Floating Launcher Button — compact icon on mobile so it never covers content/navigation */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 left-16 z-40 flex items-center gap-2 rounded-xl border border-accent bg-accent-solid px-4 py-3 text-xs font-bold text-white shadow-lg transition hover:bg-accent-solid"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-30 flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-accent bg-accent-solid text-xs font-bold text-white shadow-lg transition hover:bg-accent-deep sm:bottom-5 sm:left-6 sm:h-auto sm:w-auto sm:rounded-xl sm:px-4 sm:py-3"
           aria-label="باز کردن تخته یادداشت و حل دستی (Scratchpad)"
         >
-          <PenTool className="h-4 w-4" />
-          <span>تخته یادداشت و حل دستی (Scratchpad)</span>
+          <PenTool className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+          <span className="hidden sm:inline">تخته یادداشت و حل دستی</span>
           {history.present.length > 0 && (
-            <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">
+            <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-solid px-1 font-mono text-[10px] text-white sm:static sm:h-auto sm:min-w-0 sm:rounded-md sm:bg-white/20 sm:px-1.5 sm:py-0.5">
               {history.present.length}
             </span>
           )}
@@ -340,45 +340,50 @@ export default function InteractiveScratchpad({
           />
 
           {/* Floating Control Dock (Always interactive even when passThroughMode is true) */}
-          <div className="pointer-events-auto fixed bottom-5 left-1/2 z-50 w-[95vw] max-w-4xl -translate-x-1/2 rounded-2xl border border-line-strong bg-surface/95 p-3 shadow-xl backdrop-blur-md">
+          <div className="pointer-events-auto fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-4xl rounded-2xl border border-line-strong bg-surface/95 p-2.5 shadow-xl backdrop-blur-md sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:w-[95vw] sm:-translate-x-1/2 sm:p-3">
             {/* Top Status & Collapse Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-solid text-white">
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white">
                   <PenTool className="h-3.5 w-3.5" />
                 </span>
-                <div>
-                  <span className="text-xs font-bold text-ink">
-                    تخته یادداشت تعاملی (Interactive Scratchpad)
+                <div className="min-w-0">
+                  <span className="block truncate text-xs font-bold text-ink">
+                    تخته یادداشت تعاملی
                   </span>
-                  <span className="mr-2 hidden text-[11px] text-ink-4 sm:inline">
-                    • با ماوس یا قلم لمسی روابط و مشتقات را مستقیماً روی صفحه بنویسید
+                  <span className="hidden text-[11px] text-ink-4 sm:inline">
+                    با ماوس یا قلم لمسی روابط و مشتقات را مستقیماً روی صفحه بنویسید
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {/* Toggle between Drawing and Interacting with underlying UI */}
                 <button
                   type="button"
                   onClick={() => setPassThroughMode((p) => !p)}
-                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition sm:text-xs ${
                     passThroughMode
                       ? 'border-ok bg-ok-soft text-ok-ink'
                       : 'border-line-strong bg-panel text-ink-2 hover:bg-muted'
                   }`}
                   title="در حالت تعامل با صفحه، دست‌خط شما باقی می‌ماند اما می‌توانید اسلایدرها و دکمه‌های زیر صفحه را تغییر دهید"
                 >
-                  <MousePointerClick className="h-3.5 w-3.5" />
-                  {passThroughMode
-                    ? 'حالت تعامل با صفحه زیرین (فعال)'
-                    : 'تعامل با صفحه زیرین'}
+                  <MousePointerClick className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">
+                    {passThroughMode
+                      ? 'حالت تعامل با صفحه زیرین (فعال)'
+                      : 'تعامل با صفحه زیرین'}
+                  </span>
+                  <span className="sm:hidden">
+                    {passThroughMode ? 'تعامل فعال' : 'تعامل'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsToolbarCollapsed((c) => !c)}
-                  className="rounded-lg border border-line-strong bg-surface p-1.5 text-ink-3 hover:bg-muted"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink-3 hover:bg-muted"
                   title={isToolbarCollapsed ? 'باز کردن ابزارها' : 'کوچک کردن نوار ابزار'}
                   aria-label="تغییر اندازه نوار ابزار"
                 >
@@ -392,19 +397,19 @@ export default function InteractiveScratchpad({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-1 rounded-lg border border-danger/30 bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger-ink hover:bg-danger-tint"
+                  className="flex min-h-[36px] items-center gap-1 rounded-lg border border-danger/30 bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger-ink hover:bg-danger-tint"
                   aria-label="بستن تخته یادداشت"
                 >
                   <X className="h-3.5 w-3.5" />
-                  بستن
+                  <span className="hidden sm:inline">بستن</span>
                 </button>
               </div>
             </div>
 
             {!isToolbarCollapsed && (
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="no-scrollbar mt-2 flex items-center gap-2 overflow-x-auto pb-0.5 sm:mt-2.5 sm:flex-wrap sm:justify-between sm:gap-3 sm:overflow-visible sm:pb-0">
                 {/* Tool Selection */}
-                <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1">
+                <div className="flex shrink-0 items-center gap-1 rounded-xl border border-line bg-panel p-1">
                   {[
                     { id: 'pen', label: 'قلم', icon: PenTool },
                     { id: 'highlighter', label: 'هایلایت', icon: Highlighter },
@@ -445,7 +450,7 @@ export default function InteractiveScratchpad({
                 </div>
 
                 {/* Color & Stroke Thickness */}
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
                   <div
                     className="flex items-center gap-1.5"
                     role="group"
@@ -491,7 +496,7 @@ export default function InteractiveScratchpad({
                 </div>
 
                 {/* Backdrop Mode & History Controls */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <div className="flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
                     {[
                       { id: 'transparent', label: 'شفاف' },

@@ -124,8 +124,8 @@ export default function ModuleWorkspace({
   return (
     <div>
       {/* Module header — two lines, nothing else */}
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="text-xs font-bold text-accent-deep dark:text-accent">
             {workspaceModule.numberLabel}
           </span>
@@ -134,7 +134,7 @@ export default function ModuleWorkspace({
             تسلط فصل {faNum(moduleSummary.masteryPercent)}٪
           </span>
         </div>
-        <p className="mt-1 text-xl font-bold leading-8 text-ink">
+        <p className="mt-1 text-lg font-bold leading-7 text-ink sm:text-xl sm:leading-8">
           <MathText text={workspaceModule.title} />
         </p>
       </div>
@@ -241,12 +241,12 @@ export default function ModuleWorkspace({
 
         {/* ── Main stage: exactly one phase at a time ── */}
         <main className="min-w-0">
-          {/* Phase segmented control */}
-          <div className="sticky top-14 z-20 -mx-4 mb-4 border-b border-line bg-paper/90 px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          {/* Phase segmented control — compact sticky strip on mobile (keeps header+tabs under 15% height) */}
+          <div className="sticky top-14 z-20 -mx-4 mb-3 border-b border-line bg-paper/95 px-3 py-1.5 backdrop-blur-sm sm:-mx-6 sm:mb-4 sm:px-6 sm:py-2 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <div
               role="tablist"
               aria-label="فازهای یادگیری فصل"
-              className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1"
+              className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg bg-muted p-1"
             >
               {PHASE_TABS.map((tab) => {
                 const isActive = phase === tab.id;
@@ -257,7 +257,7 @@ export default function ModuleWorkspace({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => handlePhaseChange(tab.id)}
-                    className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                    className={`flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] sm:px-3 ${
                       isActive
                         ? 'bg-surface text-ink shadow-sm'
                         : 'text-ink-3 hover:text-ink'
@@ -276,31 +276,61 @@ export default function ModuleWorkspace({
             </div>
           </div>
 
-          {/* Mobile: lesson chips replace the rail */}
-          <div className="mb-5 -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden">
-            {workspaceModule.subtopics.map((sub, idx) => {
-              const isActive = phase === 'lesson' && idx === subtopicIndex;
-              const isDone = completedSubSet.has(sub.id);
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => handleSelectSubtopic(idx)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'border-accent bg-accent-soft text-accent-deep dark:text-accent'
-                      : 'border-line bg-surface text-ink-3'
-                  }`}
-                >
-                  {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-ok" />}
-                  <span className="tabular-nums">{faNum(idx + 1)}</span>
-                  <span className="max-w-36 truncate">
-                    <MathText text={stripLessonNumber(sub.title)} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Mobile: lesson chips replace the rail when viewing lessons */}
+          {phase === 'lesson' && (
+            <div className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden">
+              {workspaceModule.subtopics.map((sub, idx) => {
+                const isActive = idx === subtopicIndex;
+                const isDone = completedSubSet.has(sub.id);
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => handleSelectSubtopic(idx)}
+                    className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? 'border-accent bg-accent-soft text-accent-deep dark:text-accent'
+                        : 'border-line bg-surface text-ink-3'
+                    }`}
+                  >
+                    {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-ok" />}
+                    <span className="tabular-nums">{faNum(idx + 1)}</span>
+                    <span className="max-w-40 truncate">
+                      <MathText text={stripLessonNumber(sub.title)} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Mobile: worked example chips replace the rail when viewing examples */}
+          {phase === 'examples' && workspaceModule.workedExamples.length > 1 && (
+            <div className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden">
+              {workspaceModule.workedExamples.map((ex, idx) => {
+                const isActive = idx === exampleIndex;
+                const isDone = completedExSet.has(ex.id);
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => handleSelectExample(idx)}
+                    className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? 'border-accent bg-accent-soft text-accent-deep dark:text-accent'
+                        : 'border-line bg-surface text-ink-3'
+                    }`}
+                  >
+                    {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-ok" />}
+                    <span className="tabular-nums">{faNum(idx + 1)}</span>
+                    <span className="max-w-40 truncate">
+                      <MathText text={ex.title} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Phase content — one child, keyed so each switch gets a clean entrance */}
           <div key={phase} className="animate-rise">

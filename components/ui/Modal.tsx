@@ -59,7 +59,7 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
@@ -73,24 +73,32 @@ export default function Modal({
         tabIndex={-1}
       />
 
-      {/* Panel */}
+      {/* Panel — bottom sheet on mobile, centered card on sm+ */}
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`animate-overlay relative flex max-h-[88vh] w-full ${widthClass} flex-col overflow-hidden rounded-xl border border-line-strong bg-surface shadow-2xl outline-none`}
+        className={`animate-overlay relative flex max-h-[90dvh] w-full ${widthClass} flex-col overflow-hidden rounded-t-2xl border border-b-0 border-line-strong bg-surface shadow-2xl outline-none sm:max-h-[88vh] sm:rounded-xl sm:border-b`}
       >
+        {/* Mobile grab affordance */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden"
+        />
+
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-          <div className="flex items-start gap-3">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
             {icon && (
               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-deep dark:text-accent">
                 {icon}
               </div>
             )}
-            <div>
-              <h2 className="text-base font-bold leading-7 text-ink">{title}</h2>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold leading-6 text-ink sm:text-base sm:leading-7">
+                {title}
+              </h2>
               {description && (
-                <p className="mt-0.5 text-xs leading-6 text-ink-3">
+                <p className="mt-0.5 text-xs leading-5 text-ink-3 sm:leading-6">
                   {description}
                 </p>
               )}
@@ -103,12 +111,12 @@ export default function Modal({
             aria-label="بستن"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-muted hover:text-ink"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-paper p-4 sm:p-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain bg-paper p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5">
           {children}
         </div>
       </div>

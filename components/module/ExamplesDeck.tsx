@@ -132,7 +132,7 @@ export default function ExamplesDeck({
           }`}
         >
           <BookOpen className="h-4 w-4" />
-          مثال‌های جزوه ({faNum(module.workedExamples.length)})
+          مثال‌های حل‌شده ({faNum(module.workedExamples.length)})
         </button>
         <button
           type="button"
@@ -264,7 +264,7 @@ export default function ExamplesDeck({
                 setRevealedSteps(1);
                 setOpenHints({});
               }}
-              className="flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong"
+              className="flex min-h-[40px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong"
             >
               <Eye className="h-3.5 w-3.5" />
               حل از ابتدا
@@ -274,14 +274,14 @@ export default function ExamplesDeck({
               <button
                 type="button"
                 onClick={() => setRevealedSteps(totalSteps)}
-                className="rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong"
+                className="min-h-[40px] rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong"
               >
                 نمایش همه
               </button>
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-deep"
+                className="flex min-h-[40px] items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-accent-deep"
               >
                 گام بعدی
                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -325,22 +325,22 @@ export default function ExamplesDeck({
                           setOpenHints((prev) => ({ ...prev, [sIdx]: !prev[sIdx] }))
                         }
                         aria-expanded={hintOpen}
-                        className={`flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`flex min-h-[38px] items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-bold transition-colors sm:min-h-[32px] sm:px-2.5 sm:py-1 sm:text-[11px] ${
                           hintOpen
                             ? 'border-warn-line bg-warn-soft text-warn-ink'
                             : 'border-line-strong bg-surface text-ink-3 hover:border-warn hover:text-warn-ink'
                         }`}
                       >
-                        <Lightbulb className="h-3 w-3" />
+                        <Lightbulb className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                         چرا؟
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => handleAskAIAboutStep(step.stepNumber, stepTitle)}
-                      className="flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 text-[11px] font-bold text-ink-3 transition-colors hover:border-accent hover:text-accent"
+                      className="flex min-h-[38px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink-3 transition-colors hover:border-accent hover:text-accent sm:min-h-[32px] sm:px-2.5 sm:py-1 sm:text-[11px]"
                     >
-                      <Bot className="h-3 w-3" />
+                      <Bot className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                       از دستیار بپرس
                     </button>
                   </div>
@@ -372,12 +372,12 @@ export default function ExamplesDeck({
 
       {/* ── Curated example navigation ── */}
       {mode === 'curated' && module.workedExamples.length > 1 && (
-        <div className="mt-6 flex items-stretch justify-between gap-3 border-t border-line pt-5">
+        <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-2.5 border-t border-line pt-5 sm:flex-row sm:gap-3">
           {exampleIndex > 0 ? (
             <button
               type="button"
               onClick={() => handleSelectExample(exampleIndex - 1)}
-              className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-start transition-colors hover:border-line-strong"
+              className="group flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-start transition-colors hover:border-line-strong"
             >
               <ChevronRight className="h-4 w-4 shrink-0 text-ink-4" />
               <span className="min-w-0">
@@ -388,14 +388,14 @@ export default function ExamplesDeck({
               </span>
             </button>
           ) : (
-            <span className="flex-1" />
+            <span className="hidden flex-1 sm:block" />
           )}
 
           {exampleIndex < module.workedExamples.length - 1 ? (
             <button
               type="button"
               onClick={() => handleSelectExample(exampleIndex + 1)}
-              className="group flex min-w-0 flex-1 items-center justify-end gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-end transition-colors hover:border-line-strong"
+              className="group flex min-h-[48px] min-w-0 flex-1 items-center justify-end gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-end transition-colors hover:border-line-strong"
             >
               <span className="min-w-0">
                 <span className="block text-[10px] font-semibold text-ink-4">مثال بعدی</span>
@@ -406,7 +406,7 @@ export default function ExamplesDeck({
               <ChevronLeft className="h-4 w-4 shrink-0 text-ink-4" />
             </button>
           ) : (
-            <span className="flex-1" />
+            <span className="hidden flex-1 sm:block" />
           )}
         </div>
       )}

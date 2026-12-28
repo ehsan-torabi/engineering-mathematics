@@ -275,16 +275,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function SiteFooter() {
   return (
     <footer className="mt-10 border-t border-line bg-surface">
-      {/* pb clears the fixed scratchpad FAB (bottom-5 left-16) so footer
-          content is never overlapped at scroll-bottom */}
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3 pb-20 pt-4 sm:px-6">
-        <p className="text-xs text-ink-4">
+      {/* pb clears the fixed scratchpad FAB and mobile safe area */}
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-20">
+        <p className="text-xs leading-5 text-ink-4">
           این آزمایشگاه به‌طور کامل با هوش مصنوعی ساخته شده است
         </p>
         <div className="flex items-center gap-4 text-xs font-medium">
           <Link
             href="/about"
-            className="text-ink-3 transition-colors hover:text-accent-deep dark:hover:text-accent"
+            className="py-1.5 text-ink-3 transition-colors hover:text-accent-deep dark:hover:text-accent"
           >
             درباره سازنده
           </Link>
@@ -292,7 +291,7 @@ function SiteFooter() {
             href="https://github.com/ehsan-torabi/engineering-mathematics"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-ink-3 transition-colors hover:text-accent-deep dark:hover:text-accent"
+            className="py-1.5 text-ink-3 transition-colors hover:text-accent-deep dark:hover:text-accent"
           >
             گیت‌هاب
           </a>

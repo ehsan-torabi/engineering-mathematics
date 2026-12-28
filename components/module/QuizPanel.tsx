@@ -142,7 +142,7 @@ export default function QuizPanel({
               aria-selected={idx === currentIdx}
               aria-label={`سوال ${faNum(idx + 1)}`}
               onClick={() => setCurrentIdx(idx)}
-              className={`flex h-7 w-7 items-center justify-center rounded-md text-[11px] font-bold tabular-nums transition-colors ${
+              className={`flex h-9 w-9 items-center justify-center rounded-md text-xs font-bold tabular-nums transition-colors sm:h-8 sm:w-8 sm:text-[11px] ${
                 idx === currentIdx
                   ? 'bg-accent-solid text-white'
                   : state === 'correct'
@@ -202,9 +202,11 @@ export default function QuizPanel({
                 aria-checked={isSelected}
                 disabled={isAnswered}
                 onClick={() => onSelectQuizAnswer(question.id, optIdx)}
-                className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-start text-[13px] transition-colors disabled:cursor-default ${optionClass}`}
+                className={`flex min-h-[48px] w-full items-center justify-between gap-3 overflow-x-auto rounded-lg border px-4 py-3 text-start text-[13px] transition-colors disabled:cursor-default ${optionClass}`}
               >
-                <MathFormula formula={opt} block={false} />
+                <span className="min-w-0 flex-1 overflow-x-auto">
+                  <MathFormula formula={opt} block={false} />
+                </span>
                 {isAnswered && isCorrectOption && (
                   <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-ok" />
                 )}
@@ -242,7 +244,7 @@ export default function QuizPanel({
           type="button"
           disabled={currentIdx === 0}
           onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-          className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong disabled:opacity-40"
+          className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong disabled:opacity-40"
         >
           <ChevronRight className="h-4 w-4" />
           سوال قبلی
@@ -252,13 +254,13 @@ export default function QuizPanel({
           <button
             type="button"
             onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
-            className="flex items-center gap-1.5 rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-deep"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-deep"
           >
             سوال بعدی
             <ChevronLeft className="h-4 w-4" />
           </button>
         ) : (
-          <span className="text-xs text-ink-4">
+          <span className="text-end text-xs text-ink-4">
             آخرین سوال باقی‌مانده را جواب بده
           </span>
         )}

@@ -88,9 +88,9 @@ export default function AssistantComposer({
   };
 
   return (
-    <div className="border-t border-line bg-surface p-3">
+    <div className="border-t border-line bg-surface p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:p-3">
       {quickPrompts && quickPrompts.length > 0 && (
-        <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+        <div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
           {quickPrompts.map((qp, idx) => (
             <button
               key={idx}
@@ -154,25 +154,26 @@ export default function AssistantComposer({
           }}
           placeholder={placeholder}
           aria-label="متن پرسش"
-          className="max-h-40 min-h-[44px] flex-1 resize-none rounded-xl border border-line-strong bg-paper px-3.5 py-2.5 text-[13px] leading-7 text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+          className="max-h-40 min-h-[44px] flex-1 resize-none rounded-xl border border-line-strong bg-paper px-3 py-2.5 text-base leading-6 text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:px-3.5 sm:text-[13px] sm:leading-7"
         />
         {isBusy ? (
           <button
             type="button"
             onClick={onStop}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-danger-line bg-danger-soft px-4 text-xs font-bold text-danger-ink transition-colors hover:bg-danger-tint"
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-danger-line bg-danger-soft px-3.5 text-xs font-bold text-danger-ink transition-colors hover:bg-danger-tint sm:px-4"
           >
             <Square className="h-3.5 w-3.5 fill-current" />
-            توقف
+            <span className="hidden sm:inline">توقف</span>
           </button>
         ) : (
           <button
             type="submit"
             disabled={!value.trim()}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent-solid px-4 text-xs font-bold text-white transition-colors hover:bg-accent-deep disabled:opacity-40"
+            aria-label="ارسال پیام"
+            className="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent-solid px-3.5 text-xs font-bold text-white transition-colors hover:bg-accent-deep disabled:opacity-40 sm:px-4"
           >
             <Send className="h-4 w-4" />
-            ارسال
+            <span className="hidden sm:inline">ارسال</span>
           </button>
         )}
       </form>

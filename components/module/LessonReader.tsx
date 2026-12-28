@@ -66,18 +66,18 @@ export default function LessonReader({
           درس‌نامه {faNum(subtopicIndex + 1)} از {faNum(total)}
         </span>
         <span aria-hidden="true">·</span>
-        <span>صفحات جزوه: {subtopic.pdfPages}</span>
+        <span>صفحات مرجع: {subtopic.pdfPages}</span>
       </div>
 
       {/* Title + mark-studied */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <h2 className="min-w-0 flex-1 text-xl font-bold leading-9 text-ink">
+        <h2 className="min-w-0 flex-1 text-lg font-bold leading-8 text-ink sm:text-xl sm:leading-9">
           <MathText text={stripLessonNumber(subtopic.title)} />
         </h2>
         <button
           type="button"
           onClick={() => onToggleSubtopic(subtopic.id)}
-          className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+          className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
             isDone
               ? 'border-ok-line bg-ok-soft text-ok-ink'
               : 'border-line-strong bg-surface text-ink-2 hover:border-accent hover:text-accent'
@@ -242,13 +242,13 @@ export default function LessonReader({
       {/* Lesson navigation */}
       <nav
         aria-label="جابه‌جایی بین درس‌نامه‌ها"
-        className="mt-8 flex items-stretch justify-between gap-3 border-t border-line pt-6"
+        className="mt-8 flex flex-col-reverse items-stretch justify-between gap-2.5 border-t border-line pt-6 sm:flex-row sm:gap-3"
       >
         {prevSub ? (
           <button
             type="button"
             onClick={() => onSubtopicChange(subtopicIndex - 1)}
-            className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-start transition-colors hover:border-line-strong"
+            className="group flex min-h-[48px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-start transition-colors hover:border-line-strong"
           >
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-4 transition-transform group-hover:translate-x-0.5" />
             <span className="min-w-0">
@@ -261,14 +261,14 @@ export default function LessonReader({
             </span>
           </button>
         ) : (
-          <span className="flex-1" />
+          <span className="hidden flex-1 sm:block" />
         )}
 
         {nextSub ? (
           <button
             type="button"
             onClick={() => onSubtopicChange(subtopicIndex + 1)}
-            className="group flex min-w-0 flex-1 items-center justify-end gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-end transition-colors hover:border-line-strong"
+            className="group flex min-h-[48px] min-w-0 flex-1 items-center justify-end gap-2 rounded-lg border border-line bg-surface px-3.5 py-3 text-end transition-colors hover:border-line-strong"
           >
             <span className="min-w-0">
               <span className="block text-[10px] font-semibold text-ink-4">
@@ -281,7 +281,7 @@ export default function LessonReader({
             <ChevronLeft className="h-4 w-4 shrink-0 text-ink-4 transition-transform group-hover:-translate-x-0.5" />
           </button>
         ) : (
-          <span className="flex-1" />
+          <span className="hidden flex-1 sm:block" />
         )}
       </nav>
 
@@ -366,7 +366,7 @@ function NoteBox({
         }}
         placeholder="نکات کلیدی، فرمول‌های فرّار یا سوالات امتحانی‌ات را اینجا بنویس (ذخیره خودکار در مرورگر)..."
         aria-label="یادداشت شخصی فصل"
-        className="w-full resize-y rounded-lg border border-line-strong bg-panel p-3 text-[13px] leading-7 text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+        className="w-full resize-y rounded-lg border border-line-strong bg-panel p-3 text-base leading-7 text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:text-[13px]"
       />
     </div>
   );

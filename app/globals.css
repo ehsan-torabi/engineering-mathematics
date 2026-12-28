@@ -318,3 +318,19 @@ html {
 select {
   color-scheme: inherit;
 }
+
+/* Clip stray horizontal overflow (e.g. wide formulas/SVGs) without breaking sticky chrome */
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Clean horizontal scrolling for mobile tab/chip rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+

@@ -207,10 +207,10 @@ export default function ExamBank() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold leading-10 text-ink">
+      <div className="mb-5 sm:mb-6">
+        <h1 className="text-xl font-bold leading-9 text-ink sm:text-2xl sm:leading-10">
           بانک امتحانات و پاسخ‌های تشریحی
         </h1>
         <p className="mt-1 text-sm leading-7 text-ink-3">
@@ -234,15 +234,19 @@ export default function ExamBank() {
         </div>
       </div>
 
-      {/* Topic filter */}
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="فیلتر موضوع">
+      {/* Topic filter — horizontal scroll rail on mobile, wrap on sm+ */}
+      <div
+        className="no-scrollbar -mx-4 mb-5 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        role="group"
+        aria-label="فیلتر موضوع"
+      >
         {EXAM_TOPICS.map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTopic(t)}
             aria-pressed={topic === t}
-            className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+            className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
               topic === t
                 ? 'border-accent bg-accent-soft text-accent-deep dark:text-accent'
                 : 'border-line bg-surface text-ink-3 hover:border-line-strong hover:text-ink-2'
@@ -285,7 +289,7 @@ export default function ExamBank() {
                   <FileText className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-ink">
+                  <span className="line-clamp-2 block text-sm font-bold leading-5 text-ink sm:truncate">
                     {paper.university} · {paper.title}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
@@ -482,12 +486,12 @@ function QuestionCard({
       </div>
 
       {/* Attempt ladder: hint first, then the step-by-step solution */}
-      <div className="mt-3 flex flex-wrap items-stretch gap-2">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-stretch">
         <button
           type="button"
           onClick={onToggleHint}
           aria-expanded={hintOpen}
-          className={`flex min-h-[44px] flex-1 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+          className={`flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition-colors sm:flex-1 ${
             hintOpen
               ? 'border-warn-line bg-warn-soft text-warn-ink'
               : 'border-line bg-surface text-ink-2 hover:border-warn hover:text-warn-ink'
@@ -502,35 +506,37 @@ function QuestionCard({
           />
         </button>
 
-        {solution.open ? (
-          <button
-            type="button"
-            onClick={onCloseSolution}
-            className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border border-accent-line bg-accent-soft px-3.5 py-2 text-xs font-bold text-accent-deep transition-colors hover:bg-accent-tint dark:text-accent ${MIN_TARGET}`}
-          >
-            <EyeOff className="h-4 w-4" />
-            پنهان کردن حل
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpenSolution}
-            className={`flex min-h-[44px] items-center gap-1.5 rounded-lg bg-accent-solid px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-deep ${MIN_TARGET}`}
-          >
-            <BookOpenCheck className="h-4 w-4" />
-            نمایش حل گام‌به‌گام
-          </button>
-        )}
+        <div className="flex items-stretch gap-2">
+          {solution.open ? (
+            <button
+              type="button"
+              onClick={onCloseSolution}
+              className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent-line bg-accent-soft px-3.5 py-2 text-xs font-bold text-accent-deep transition-colors hover:bg-accent-tint sm:flex-initial dark:text-accent ${MIN_TARGET}`}
+            >
+              <EyeOff className="h-4 w-4" />
+              پنهان کردن حل
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenSolution}
+              className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent-solid px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-deep sm:flex-initial ${MIN_TARGET}`}
+            >
+              <BookOpenCheck className="h-4 w-4" />
+              نمایش حل گام‌به‌گام
+            </button>
+          )}
 
-        <button
-          type="button"
-          onClick={() => onAskAI(buildQuestionPrompt(paper, question, 'hint'))}
-          title="فقط راهنمایی اولیه، بدون حل کامل"
-          className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-bold text-ink-2 transition-colors hover:border-accent-line hover:text-accent-deep dark:hover:text-accent ${MIN_TARGET}`}
-        >
-          <Bot className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">راهنمایی با دستیار</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onAskAI(buildQuestionPrompt(paper, question, 'hint'))}
+            title="فقط راهنمایی اولیه، بدون حل کامل"
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-bold text-ink-2 transition-colors hover:border-accent-line hover:text-accent-deep dark:hover:text-accent ${MIN_TARGET}`}
+          >
+            <Bot className="h-4 w-4" />
+            <span className="sr-only sm:not-sr-only">راهنمایی با دستیار</span>
+          </button>
+        </div>
       </div>
 
       {/* Strategic hint — visible before the solution, deliberately cheap */}
