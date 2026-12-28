@@ -13,6 +13,7 @@ import ChatTranscript from '@/components/ai/ChatTranscript';
 import AssistantComposer from '@/components/ai/AssistantComposer';
 import AssistantWelcome from '@/components/ai/AssistantWelcome';
 import AISettingsPanel from '@/components/ai/AISettingsPanel';
+import AISetupNotice from '@/components/ai/AISetupNotice';
 import Modal from '@/components/ui/Modal';
 import {
   BookOpen,
@@ -195,6 +196,9 @@ export default function AssistantPageClient() {
     renameSession,
     setSessionContext,
     serverStatus,
+    configStatus,
+    needsConfigPrompt,
+    dismissConfigPrompt,
   } = chat;
 
   const [inputPrompt, setInputPrompt] = useState('');
@@ -222,6 +226,10 @@ export default function AssistantPageClient() {
   const handleSend = () => {
     const text = inputPrompt.trim();
     if (!text || isBusy) return;
+    if (!configStatus.configured) {
+      void sendMessage(text);
+      return;
+    }
     setInputPrompt('');
     void sendMessage(text);
     setIsSidebarOpen(false);
@@ -272,10 +280,7 @@ export default function AssistantPageClient() {
   const activePreset =
     OPENAI_COMPATIBLE_PRESETS.find((p) => p.id === settings.presetId) ||
     OPENAI_COMPATIBLE_PRESETS[0];
-  const hasCredential =
-    settings.apiKey.trim().length > 0 ||
-    serverStatus.openAICompatibleKeyConfigured ||
-    serverStatus.geminiReady;
+  const hasCredential = configStatus.configured;
 
   const quickPromptSubject =
     boundContext?.subtopicTitle || boundContext?.moduleTitle || 'این درس';
@@ -345,7 +350,7 @@ export default function AssistantPageClient() {
   if (!isHydrated) {
     return (
       <main
-        className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-7xl min-h-[480px]"
+        className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-7xl sm:min-h-[480px]"
         aria-label="دستیار هوشمند"
         aria-busy="true"
       >
@@ -373,7 +378,7 @@ export default function AssistantPageClient() {
 
   return (
     <main
-      className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-7xl min-h-[480px]"
+      className="mx-auto flex h-[calc(100dvh-3.5rem)] max-w-7xl sm:min-h-[480px]"
       aria-label="دستیار هوشمند"
     >
       <h1 className="sr-only">دستیار هوشمند ریاضیات مهندسی</h1>
@@ -519,14 +524,29 @@ export default function AssistantPageClient() {
           emptyState={<AssistantWelcome moduleContext={boundContext} />}
         />
 
+        <AISetupNotice
+          configStatus={configStatus}
+          emphasized={needsConfigPrompt}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onDismiss={dismissConfigPrompt}
+        />
+
         <AssistantComposer
           value={inputPrompt}
           onChange={setInputPrompt}
           onSend={handleSend}
           isBusy={isBusy}
           onStop={stop}
+          isConfigured={configStatus.configured}
+          isCheckingConfig={configStatus.reason === 'checking'}
+          onOpenSettings={() => setIsSettingsOpen(true)}
           quickPrompts={quickPrompts}
           onQuickPromptSend={(qp) => {
+            if (!configStatus.configured) {
+              setInputPrompt(qp);
+              void sendMessage(qp);
+              return;
+            }
             setInputPrompt('');
             void sendMessage(qp);
           }}

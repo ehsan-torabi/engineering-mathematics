@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { normalizeToLatex } from '@/lib/normalize-latex';
+import { splitBidiLtrRuns, type TextDirection } from '@/lib/bidi';
 
 export { normalizeToLatex };
 
@@ -73,15 +74,40 @@ export default function MathFormula({
   );
 }
 
+function renderBidiText(
+  text: string,
+  dir: TextDirection,
+  keyBase: string
+): React.ReactNode {
+  if (dir === 'ltr') return text;
+  const runs = splitBidiLtrRuns(text);
+  if (runs.length === 1 && runs[0].kind === 'text') return text;
+  return runs.map((run, idx) =>
+    run.kind === 'ltr' ? (
+      <bdi
+        key={`${keyBase}-b${idx}`}
+        dir="ltr"
+        style={{ unicodeBidi: 'isolate' }}
+      >
+        {run.text}
+      </bdi>
+    ) : (
+      <React.Fragment key={`${keyBase}-t${idx}`}>{run.text}</React.Fragment>
+    )
+  );
+}
+
 /**
- * Shared inline renderer for Persian prose containing `$...$` math and
- * `**bold**` segments (bold may itself contain math). Every math span is an
- * isolated LTR inline-block, so bidirectional text never scrambles minus
- * signs, intervals like [-ℓ, ℓ] or fractions.
+ * Shared inline renderer for prose containing `$...$` math and `**bold**`
+ * segments (bold may itself contain math). Every math span is an isolated LTR
+ * inline-block, and embedded English phrases/URLs inside RTL prose are
+ * isolated with `<bdi dir="ltr">` so parentheses, operators, and punctuation
+ * never scramble.
  */
 export function renderInline(
   text: string,
-  keyBase = 'i'
+  keyBase = 'i',
+  dir: TextDirection = 'rtl'
 ): React.ReactNode[] {
   const parts = text.split(/(\$[^$]+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
   return parts.map((part, idx) => {
@@ -111,26 +137,36 @@ export function renderInline(
                 />
               );
             }
-            return <React.Fragment key={sIdx}>{sub}</React.Fragment>;
+            return (
+              <React.Fragment key={sIdx}>
+                {renderBidiText(sub, dir, `${keyBase}-${idx}-${sIdx}`)}
+              </React.Fragment>
+            );
           })}
         </strong>
       );
     }
-    return <React.Fragment key={`${keyBase}-${idx}`}>{part}</React.Fragment>;
+    return (
+      <React.Fragment key={`${keyBase}-${idx}`}>
+        {renderBidiText(part, dir, `${keyBase}-${idx}`)}
+      </React.Fragment>
+    );
   });
 }
 
 /**
- * Persian RTL text mixed with inline `$...$` math, `$$...$$` display math and
- * `**bold**`. The root is a neutral wrapper so callers can place it inside
- * headings, paragraphs and flex rows alike.
+ * Bidirectional text (defaults to Persian RTL) mixed with inline `$...$` math,
+ * `$$...$$` display math, and `**bold**`. The root is a neutral wrapper so
+ * callers can place it inside headings, paragraphs and flex rows alike.
  */
 export function MathText({
   text,
   className = '',
+  dir = 'rtl',
 }: {
   text: string;
   className?: string;
+  dir?: TextDirection;
 }) {
   const segments = useMemo(
     () => (text ? text.split(/(\$\$[^$]+\$\$)/g).filter(Boolean) : []),
@@ -138,7 +174,7 @@ export function MathText({
   );
 
   return (
-    <span className={className} dir="rtl">
+    <span className={className} dir={dir}>
       {segments.map((segment, idx) => {
         if (
           segment.startsWith('$$') &&
@@ -154,7 +190,9 @@ export function MathText({
           );
         }
         return (
-          <React.Fragment key={idx}>{renderInline(segment, `t${idx}`)}</React.Fragment>
+          <React.Fragment key={idx}>
+            {renderInline(segment, `t${idx}`, dir)}
+          </React.Fragment>
         );
       })}
     </span>

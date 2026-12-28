@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import {
   AISettings,
   ChatMessageItem,
+  getAIConfigStatus,
   loadAISettings,
   saveAISettings,
 } from '@/lib/ai-settings';
@@ -87,6 +88,13 @@ export function useAssistantChat(
   const messages: ChatMessageItem[] = activeSession?.messages ?? [];
 
   const serverStatus: AiServerStatus = useAiServerStatus(statusEnabled);
+  const configStatus = getAIConfigStatus(settings, serverStatus);
+  const [configPromptRequested, setConfigPromptRequested] = useState(false);
+  const needsConfigPrompt = !configStatus.configured && configPromptRequested;
+
+  const dismissConfigPrompt = useCallback(() => {
+    setConfigPromptRequested(false);
+  }, []);
 
   // Abort an in-flight stream when the surface unmounts (route change):
   // the partial reply is kept with the stopped flag and persisted
@@ -221,9 +229,15 @@ export function useAssistantChat(
   );
 
   const sendMessage = useCallback(
-    async (promptText?: string, historyOverride?: ChatMessageItem[]) => {
+    async (promptText?: string, historyOverride?: ChatMessageItem[]): Promise<boolean> => {
       const textToSend = (promptText ?? '').trim();
-      if (!textToSend || abortControllerRef.current) return;
+      if (!textToSend || abortControllerRef.current) return false;
+
+      if (!configStatus.configured) {
+        setConfigPromptRequested(true);
+        return false;
+      }
+      setConfigPromptRequested(false);
 
       // Resolve (or create) the target session so grounding binds at send time
       const snapshot = getSessionsSnapshot();
@@ -269,8 +283,9 @@ export function useAssistantChat(
       });
 
       await runStream(sessionId, target.moduleContext, updatedHistory);
+      return true;
     },
-    [getNewSessionContext, runStream, updateSession]
+    [configStatus.configured, getNewSessionContext, runStream, updateSession]
   );
 
   /**
@@ -282,6 +297,12 @@ export function useAssistantChat(
     async (messageId: string, newContent: string) => {
       const text = (newContent ?? '').trim();
       if (!text || abortControllerRef.current) return;
+
+      if (!configStatus.configured) {
+        setConfigPromptRequested(true);
+        return;
+      }
+      setConfigPromptRequested(false);
 
       const snapshot = getSessionsSnapshot();
       const target = snapshot.sessions.find((s) => s.id === snapshot.activeId);
@@ -297,7 +318,7 @@ export function useAssistantChat(
       updateSession(edited.id, () => edited);
       await runStream(edited.id, edited.moduleContext, edited.messages);
     },
-    [getNewSessionContext, runStream, updateSession]
+    [configStatus.configured, getNewSessionContext, runStream, updateSession]
   );
 
   /** Remove one message from the active session (safe during a stream) */
@@ -320,6 +341,11 @@ export function useAssistantChat(
   const regenerateMessage = useCallback(
     async (assistantMessageId: string) => {
       if (abortControllerRef.current) return;
+      if (!configStatus.configured) {
+        setConfigPromptRequested(true);
+        return;
+      }
+      setConfigPromptRequested(false);
       const snapshot = getSessionsSnapshot();
       const target = snapshot.sessions.find((s) => s.id === snapshot.activeId);
       if (!target) return;
@@ -333,12 +359,17 @@ export function useAssistantChat(
       updateSession(target.id, () => truncated);
       await runStream(target.id, target.moduleContext, history);
     },
-    [runStream, updateSession]
+    [configStatus.configured, runStream, updateSession]
   );
 
   /** Resend the last user prompt of the active session (error retry) */
   const regenerate = useCallback(() => {
     if (abortControllerRef.current) return;
+    if (!configStatus.configured) {
+      setConfigPromptRequested(true);
+      return;
+    }
+    setConfigPromptRequested(false);
     const snapshot = getSessionsSnapshot();
     const current = snapshot.sessions.find((s) => s.id === snapshot.activeId);
     if (!current) return;
@@ -351,7 +382,7 @@ export function useAssistantChat(
     if (!truncated) return;
     updateSession(current.id, () => truncated);
     void runStream(current.id, current.moduleContext, truncated.messages);
-  }, [runStream, updateSession]);
+  }, [configStatus.configured, runStream, updateSession]);
 
   /** Start a real new session instead of wiping the old conversation */
   const newChat = useCallback(() => {
@@ -445,6 +476,9 @@ export function useAssistantChat(
     newChat,
     // status
     serverStatus,
+    configStatus,
+    needsConfigPrompt,
+    dismissConfigPrompt,
   };
 }
 

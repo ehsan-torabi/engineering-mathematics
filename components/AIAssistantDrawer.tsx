@@ -9,6 +9,7 @@ import ChatTranscript from '@/components/ai/ChatTranscript';
 import AssistantComposer from '@/components/ai/AssistantComposer';
 import AssistantWelcome from '@/components/ai/AssistantWelcome';
 import AISettingsPanel from '@/components/ai/AISettingsPanel';
+import AISetupNotice from '@/components/ai/AISetupNotice';
 import {
   BookOpen,
   Bot,
@@ -82,6 +83,9 @@ export default function AIAssistantDrawer({
     newChat,
     setSessionContext,
     serverStatus,
+    configStatus,
+    needsConfigPrompt,
+    dismissConfigPrompt,
   } = chat;
 
   const [internalPrompt, setInternalPrompt] = useState('');
@@ -97,19 +101,25 @@ export default function AIAssistantDrawer({
   const handleSend = () => {
     const text = inputPrompt.trim();
     if (!text || isBusy) return;
+    if (!configStatus.configured) {
+      void sendMessage(text);
+      return;
+    }
     setInputPrompt('');
     void sendMessage(text);
   };
 
   // Direct-send channel for openAssistant(prompt) callers. While a stream is
-  // running the prompt falls back to the composer instead of being dropped.
+  // running (or when unconfigured) the prompt falls back to the composer
+  // instead of being dropped or approved.
   const sendNow = useCallback((prompt: string) => {
-    if (isBusy) {
+    if (isBusy || !configStatus.configured) {
       setInputPrompt(prompt);
+      if (!isBusy) void sendMessage(prompt);
       return;
     }
     void sendMessage(prompt);
-  }, [isBusy, sendMessage, setInputPrompt]);
+  }, [configStatus.configured, isBusy, sendMessage, setInputPrompt]);
   const sendNowRef = useRef(sendNow);
   useEffect(() => {
     sendNowRef.current = sendNow;
@@ -143,12 +153,7 @@ export default function AIAssistantDrawer({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, activeTab, setActiveTab, onClose]);
 
-  // A credential is available when the user entered a key in the settings
-  // UI, or the server has an environment key as a fallback.
-  const hasCredential =
-    settings.apiKey.trim().length > 0 ||
-    serverStatus.openAICompatibleKeyConfigured ||
-    serverStatus.geminiReady;
+  const hasCredential = configStatus.configured;
 
   const boundContext = activeSession?.moduleContext ?? null;
   const boundSubjectLabel = boundContext
@@ -181,7 +186,7 @@ export default function AIAssistantDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative flex h-full w-full max-w-2xl flex-col border-s border-line-strong bg-surface shadow-2xl">
+      <div className="relative flex h-dvh max-h-dvh w-full max-w-2xl flex-col border-s border-line-strong bg-surface shadow-2xl">
         {/* ── Header ── */}
         <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
@@ -319,14 +324,29 @@ export default function AIAssistantDrawer({
               emptyState={<AssistantWelcome moduleContext={boundContext} />}
             />
 
+            <AISetupNotice
+              configStatus={configStatus}
+              emphasized={needsConfigPrompt}
+              onOpenSettings={() => setActiveTab('settings')}
+              onDismiss={dismissConfigPrompt}
+            />
+
             <AssistantComposer
               value={inputPrompt}
               onChange={setInputPrompt}
               onSend={handleSend}
               isBusy={isBusy}
               onStop={stop}
+              isConfigured={configStatus.configured}
+              isCheckingConfig={configStatus.reason === 'checking'}
+              onOpenSettings={() => setActiveTab('settings')}
               quickPrompts={quickPrompts}
               onQuickPromptSend={(qp) => {
+                if (!configStatus.configured) {
+                  setInputPrompt(qp);
+                  void sendMessage(qp);
+                  return;
+                }
                 setInputPrompt('');
                 void sendMessage(qp);
               }}

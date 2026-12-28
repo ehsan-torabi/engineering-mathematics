@@ -133,39 +133,73 @@ export function wrapSnippet(
 interface MathKeyboardProps {
   /** Splice `text` at the composer caret and move the caret to `caret` */
   onInsert: (text: string, caret: number) => void;
+  onClose?: () => void;
   id?: string;
 }
 
-export default function MathKeyboard({ onInsert, id = 'math-keyboard' }: MathKeyboardProps) {
+export default function MathKeyboard({
+  onInsert,
+  onClose,
+  id = 'math-keyboard',
+}: MathKeyboardProps) {
+  const [activeGroupIdx, setActiveGroupIdx] = React.useState(0);
+  const activeGroup = MATH_SNIPPET_GROUPS[activeGroupIdx] || MATH_SNIPPET_GROUPS[0];
+
   return (
     <div
       id={id}
       role="group"
-      aria-label="کیبورد ریاضی: با هر کلیک، فرمول در محل نشانگر متن درج می‌شود"
-      className="mb-2 max-h-52 space-y-2 overflow-y-auto rounded-xl border border-line bg-panel p-2.5"
+      aria-label="کیبورد ریاضی: با هر لمس، فرمول در محل نشانگر متن درج می‌شود"
+      className="mb-2 rounded-xl border border-line bg-panel p-2"
     >
-      {MATH_SNIPPET_GROUPS.map((group) => (
-        <div key={group.title}>
-          <div className="mb-1 text-[10px] font-bold text-ink-4">{group.title}</div>
-          <div className="flex flex-wrap gap-2">
-            {group.snippets.map((snip) => {
-              const wrapped = wrapSnippet(snip);
-              return (
-                <button
-                  key={snip.label + snip.aria}
-                  type="button"
-                  title={snip.aria}
-                  aria-label={snip.aria}
-                  onClick={() => onInsert(wrapped.text, wrapped.caret)}
-                  className="flex h-8 items-center rounded-lg border border-line bg-surface px-2.5 font-mono text-[11px] text-accent-deep transition-colors hover:border-accent hover:bg-accent-soft dark:text-accent"
-                >
-                  <span dir="ltr">{snip.label}</span>
-                </button>
-              );
-            })}
-          </div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="no-scrollbar flex min-w-0 gap-1 overflow-x-auto">
+          {MATH_SNIPPET_GROUPS.map((group, idx) => (
+            <button
+              key={group.title}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setActiveGroupIdx(idx)}
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                activeGroupIdx === idx
+                  ? 'bg-accent-solid text-white'
+                  : 'bg-surface text-ink-3 hover:text-ink'
+              }`}
+            >
+              {group.title}
+            </button>
+          ))}
         </div>
-      ))}
+        {onClose && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onClose}
+            aria-label="بستن کیبورد ریاضی"
+            className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-ink-3 transition-colors hover:bg-muted hover:text-ink"
+          >
+            بستن
+          </button>
+        )}
+      </div>
+      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto sm:max-h-40 sm:gap-2">
+        {activeGroup.snippets.map((snip) => {
+          const wrapped = wrapSnippet(snip);
+          return (
+            <button
+              key={snip.label + snip.aria}
+              type="button"
+              title={snip.aria}
+              aria-label={snip.aria}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onInsert(wrapped.text, wrapped.caret)}
+              className="flex h-9 min-w-[40px] items-center justify-center rounded-lg border border-line bg-surface px-2.5 font-mono text-xs text-accent-deep transition-colors hover:border-accent hover:bg-accent-soft dark:text-accent sm:h-8 sm:text-[11px]"
+            >
+              <span dir="ltr">{snip.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

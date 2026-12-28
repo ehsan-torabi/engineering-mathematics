@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   OPENAI_COMPATIBLE_PRESETS,
   buildOpenAIChatCompletionsUrl,
+  getAIConfigStatus,
   isLoopbackBaseUrl,
 } from './ai-settings.ts';
 
@@ -50,4 +51,51 @@ test('buildOpenAIChatCompletionsUrl appends /chat/completions once', () => {
     buildOpenAIChatCompletionsUrl('http://127.0.0.1:1234/v1/chat/completions'),
     'http://127.0.0.1:1234/v1/chat/completions'
   );
+});
+
+test('getAIConfigStatus blocks OpenAI when only GEMINI_API_KEY is configured on server', () => {
+  const status = getAIConfigStatus(
+    { customBaseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' },
+    { checked: true, geminiReady: true, openAICompatibleKeyConfigured: false }
+  );
+  assert.equal(status.configured, false);
+  assert.equal(status.reason, 'missing_api_key');
+});
+
+test('getAIConfigStatus allows Gemini endpoint when GEMINI_API_KEY is configured on server', () => {
+  const status = getAIConfigStatus(
+    {
+      customBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      model: 'gemini-3.8-flash',
+      apiKey: '',
+    },
+    { checked: true, geminiReady: true, openAICompatibleKeyConfigured: false }
+  );
+  assert.equal(status.configured, true);
+  assert.equal(status.usesServerKey, true);
+});
+
+test('getAIConfigStatus allows local server without API key and rejects missing model', () => {
+  const localReady = getAIConfigStatus(
+    { customBaseUrl: 'http://localhost:11434/v1', model: 'qwen2.5-math:7b', apiKey: '' },
+    { checked: true, geminiReady: false, openAICompatibleKeyConfigured: false }
+  );
+  assert.equal(localReady.configured, true);
+  assert.equal(localReady.isLocal, true);
+
+  const missingModel = getAIConfigStatus(
+    { customBaseUrl: 'https://api.openai.com/v1', model: '  ', apiKey: 'sk-test' },
+    { checked: true, geminiReady: false, openAICompatibleKeyConfigured: false }
+  );
+  assert.equal(missingModel.configured, false);
+  assert.equal(missingModel.reason, 'missing_model');
+});
+
+test('getAIConfigStatus reports checking while server status is pending with no client key', () => {
+  const checking = getAIConfigStatus(
+    { customBaseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' },
+    { checked: false, geminiReady: false, openAICompatibleKeyConfigured: false }
+  );
+  assert.equal(checking.configured, false);
+  assert.equal(checking.reason, 'checking');
 });

@@ -228,11 +228,11 @@ export default function ChatTranscript({
                               saveEditing(msg);
                             }
                           }}
-                          dir="auto"
+                          dir="rtl"
                           rows={Math.min(8, editDraft.split('\n').length + 1)}
                           autoFocus
                           aria-label="ویرایش متن پرسش"
-                          className="w-full resize-y rounded-lg border border-line-strong bg-panel px-3 py-2 text-[13px] leading-7 text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+                          className="w-full resize-y rounded-lg border border-line-strong bg-panel px-3 py-2 text-start text-base leading-7 text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:text-[13px]"
                         />
                         <div className="mt-2 flex items-center justify-end gap-2">
                           <button
@@ -257,7 +257,7 @@ export default function ChatTranscript({
                     ) : (
                       <>
                         <div className="text-[13px] leading-8 text-ink">
-                          <ChatMarkdown content={msg.content} />
+                          <ChatMarkdown content={msg.content} preserveLineBreaks={isUser} />
                         </div>
 
                         {msg.timestamp && (

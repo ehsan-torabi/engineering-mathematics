@@ -189,9 +189,17 @@ export async function POST(req: NextRequest) {
               : undefined;
         }
       }
-      if (serverOpenAIKey) {
-        headers['Authorization'] = `Bearer ${serverOpenAIKey}`;
+      if (!serverOpenAIKey) {
+        return NextResponse.json(
+          {
+            error: isGeminiEndpoint
+              ? 'کلید API برای Google Gemini تنظیم نشده است. از دکمه تنظیمات دستیار، کلید API خود را وارد کنید (یا GEMINI_API_KEY را در سرور تنظیم کنید).'
+              : 'دستیار هوشمند هنوز پیکربندی نشده است: کلید API برای این ارائه‌دهنده یافت نشد. وارد تنظیمات دستیار شوید، یک ارائه‌دهنده (مثل Google Gemini، OpenRouter یا Ollama محلی) انتخاب کنید و کلید API و نام مدل را ذخیره نمایید.',
+          },
+          { status: 401 }
+        );
       }
+      headers['Authorization'] = `Bearer ${serverOpenAIKey}`;
 
       const openAIPayload: Record<string, unknown> = {
         model: selectedModel,

@@ -154,7 +154,7 @@ export default function AISettingsPanel({
               }
               placeholder="sk-…"
               aria-label="کلید API ارائه‌دهنده"
-              className="w-full rounded-lg border border-line-strong bg-panel py-2 pe-10 ps-9 font-mono text-xs text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+              className="min-h-[42px] w-full rounded-lg border border-line-strong bg-panel py-2 pe-10 ps-9 font-mono text-base text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:min-h-0 sm:text-xs"
             />
             <button
               type="button"
@@ -196,7 +196,7 @@ export default function AISettingsPanel({
               }))
             }
             placeholder="https://api.openai.com/v1"
-            className="w-full rounded-lg border border-line-strong bg-panel px-3 py-2 font-mono text-xs text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+            className="min-h-[42px] w-full rounded-lg border border-line-strong bg-panel px-3 py-2 font-mono text-base text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:min-h-0 sm:text-xs"
           />
           <div className="mt-1 flex items-center justify-between text-[11px] text-ink-4">
             <span>مسیر نهایی:</span>
@@ -247,7 +247,7 @@ export default function AISettingsPanel({
               }))
             }
             placeholder="gpt-4o-mini"
-            className="w-full rounded-lg border border-line-strong bg-panel px-3 py-2 font-mono text-xs text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+            className="min-h-[42px] w-full rounded-lg border border-line-strong bg-panel px-3 py-2 font-mono text-base text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:min-h-0 sm:text-xs"
           />
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] text-ink-4">مدل‌های پیشنهادی:</span>
@@ -375,7 +375,7 @@ export default function AISettingsPanel({
               }))
             }
             placeholder="مثال: در انتهای هر پاسخ یک تمرین مشابه با جواب نهایی پیشنهاد بده…"
-            className="w-full rounded-lg border border-line-strong bg-panel p-3 text-xs leading-6 text-ink outline-none transition-colors focus:border-accent focus:bg-surface"
+            className="w-full rounded-lg border border-line-strong bg-panel p-3 text-base leading-6 text-ink outline-none transition-colors focus:border-accent focus:bg-surface sm:text-xs"
           />
         </div>
 

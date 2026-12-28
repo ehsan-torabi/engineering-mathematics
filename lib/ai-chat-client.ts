@@ -31,7 +31,7 @@ export interface AiServerStatus {
 
 export const INITIAL_AI_SERVER_STATUS: AiServerStatus = {
   checked: false,
-  geminiReady: true,
+  geminiReady: false,
   openAICompatibleKeyConfigured: false,
   defaultOpenAIBaseUrl: 'https://api.openai.com/v1',
 };

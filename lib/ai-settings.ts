@@ -252,6 +252,128 @@ export function isLoopbackBaseUrl(rawUrl: string): boolean {
   }
 }
 
+export function isGeminiCompatibleBaseUrl(rawUrl: string): boolean {
+  return (rawUrl || '').toLowerCase().includes('generativelanguage.googleapis.com');
+}
+
+export type AIConfigReason =
+  | 'ready'
+  | 'checking'
+  | 'missing_base_url'
+  | 'missing_model'
+  | 'missing_api_key';
+
+export interface AIConfigStatus {
+  configured: boolean;
+  reason: AIConfigReason;
+  isLocal: boolean;
+  isGeminiEndpoint: boolean;
+  usesServerKey: boolean;
+  message: string;
+}
+
+/**
+ * Single source of truth for whether a prompt may be sent with the current
+ * settings and server environment status. Prevents approving messages when
+ * no matching API key, base URL, or model is configured.
+ */
+export function getAIConfigStatus(
+  settings: Pick<AISettings, 'customBaseUrl' | 'model' | 'apiKey'>,
+  serverStatus: {
+    checked: boolean;
+    geminiReady: boolean;
+    openAICompatibleKeyConfigured: boolean;
+  }
+): AIConfigStatus {
+  const baseUrl = (settings.customBaseUrl || '').trim();
+  const model = (settings.model || '').trim();
+  const userKey = (settings.apiKey || '').trim();
+  const isLocal = Boolean(baseUrl) && isLoopbackBaseUrl(baseUrl);
+  const isGeminiEndpoint = isGeminiCompatibleBaseUrl(baseUrl);
+
+  if (!baseUrl) {
+    return {
+      configured: false,
+      reason: 'missing_base_url',
+      isLocal: false,
+      isGeminiEndpoint: false,
+      usesServerKey: false,
+      message: 'آدرس پایه سرور (Base URL) هنوز تنظیم نشده است.',
+    };
+  }
+
+  if (!model) {
+    return {
+      configured: false,
+      reason: 'missing_model',
+      isLocal,
+      isGeminiEndpoint,
+      usesServerKey: false,
+      message: 'نام مدل (Model ID) انتخاب یا وارد نشده است.',
+    };
+  }
+
+  // Local servers (Ollama / LM Studio / 9Router) usually do not need an API key.
+  if (isLocal) {
+    return {
+      configured: true,
+      reason: 'ready',
+      isLocal: true,
+      isGeminiEndpoint: false,
+      usesServerKey: false,
+      message: 'سرور محلی آماده ارسال است.',
+    };
+  }
+
+  if (userKey.length > 0) {
+    return {
+      configured: true,
+      reason: 'ready',
+      isLocal: false,
+      isGeminiEndpoint,
+      usesServerKey: false,
+      message: 'کلید API مرورگر آماده ارسال است.',
+    };
+  }
+
+  const matchingServerKey = isGeminiEndpoint
+    ? serverStatus.geminiReady
+    : serverStatus.openAICompatibleKeyConfigured;
+
+  if (matchingServerKey) {
+    return {
+      configured: true,
+      reason: 'ready',
+      isLocal: false,
+      isGeminiEndpoint,
+      usesServerKey: true,
+      message: 'کلید سمت سرور برای این ارائه‌دهنده فعال است.',
+    };
+  }
+
+  if (!serverStatus.checked) {
+    return {
+      configured: false,
+      reason: 'checking',
+      isLocal: false,
+      isGeminiEndpoint,
+      usesServerKey: false,
+      message: 'در حال بررسی تنظیمات سرور…',
+    };
+  }
+
+  return {
+    configured: false,
+    reason: 'missing_api_key',
+    isLocal: false,
+    isGeminiEndpoint,
+    usesServerKey: false,
+    message: isGeminiEndpoint
+      ? 'برای استفاده از Google Gemini، کلید API خود را در تنظیمات وارد کنید.'
+      : 'برای ارسال پیام، کلید API ارائه‌دهنده انتخاب‌شده را در تنظیمات وارد کنید (یا یک سرویس محلی مانند Ollama انتخاب کنید).',
+  };
+}
+
 /**
  * Constructs the full OpenAI-compatible `/chat/completions` endpoint URL from a base URL.
  * Handles inputs like:
@@ -320,9 +442,10 @@ export function buildMathTutorSystemInstruction(
     'تو استاد راهنما و دستیار هوشمند درس «ریاضیات مهندسی» (مقطع کارشناسی مهندسی) بر اساس سرفصل‌های آنالیز فوریه، سری فوریه، انتگرال و تبدیل فوریه، مسئله مقدار مرزی اشتورم-لیوویل و معادلات دیفرانسیل با مشتقات جزئی (معادله گرما) هستی.',
     detailInstruction,
     groundingInstruction,
-    'قانون بسیار مهم نگارش فرمول‌های ریاضی:',
+    'قانون بسیار مهم نگارش فرمول‌های ریاضی و متن دوزبانه:',
     '۱. تمام عبارات، متغیرها، بازه‌ها (مانند $[-\\pi, \\pi]$) و فرمول‌های درون‌متنی در میان متن فارسی را حتماً داخل علامت دلار تکی `$...$` قرار بده تا جهت چپ‌به‌راست (LTR) آن‌ها در متن فارسی کاملاً حفظ شود.',
     '۲. فرمول‌های مهم، انتگرال‌های مرحله‌ای و معادلات اصلی هر گام را در یک خط مستقل داخل `$$...$$` بنویس.',
+    '۳. ساختار کلی پاسخ فارسی را راست‌به‌چپ (RTL) نگه دار؛ اصطلاحات استاندارد انگلیسی (مانند Fourier Transform یا Eigenvalue) را ساده و بدون تغییر جهت در همان جمله فارسی بنویس، جملات یا پاراگراف‌های کاملاً انگلیسی را در یک خط/پاراگراف مستقل قرار بده، و هرگونه کد یا شبه‌کد را حتماً داخل بلاک سه‌گانه ``` زبان ... ``` بگذار.',
     contextSection,
     customSection,
   ]

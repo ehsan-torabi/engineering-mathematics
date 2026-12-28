@@ -3,16 +3,22 @@
 import React, { useMemo, useState } from 'react';
 import { BrainCircuit, ChevronDown } from 'lucide-react';
 import MathFormula, { MathText } from '@/components/MathFormula';
+import { detectTextDirection, type TextDirection } from '@/lib/bidi';
 
 /**
- * Lightweight markdown renderer for AI chat replies.
+ * Lightweight markdown renderer for AI chat replies and user messages.
  *
- * Handles exactly the structure math tutors emit — no more: display-math
- * blocks ($$...$$), headings, bullet/ordered lists, inline code, **bold**
- * and inline $...$ math (via MathText). Structure below that would need a
- * full markdown dependency; nothing here justifies one.
+ * Handles exactly the structure math tutors emit: fenced code blocks
+ * (```lang ... ```), display-math blocks ($$...$$), headings, bullet/ordered
+ * lists, inline code, **bold**, and inline $...$ math (via MathText).
  *
- * Reasoning-model <think> blocks render as a collapsed, quiet disclosure.
+ * Bidirectional rules:
+ * - Fenced code blocks are extracted before math normalization and rendered
+ *   strictly LTR with horizontal scrolling.
+ * - Inline code and KaTeX spans are unicode-bidi isolated LTR.
+ * - Headings, paragraphs, list items, and <think> reasoning detect their
+ *   dominant direction via detectTextDirection so mixed Persian/English prose
+ *   stays cleanly RTL while pure English blocks render LTR.
  */
 
 type InlineSegment =
@@ -28,19 +34,37 @@ function splitCodeSpans(line: string): InlineSegment[] {
   );
 }
 
-function InlineRich({ text }: { text: string }) {
-  return <MathText text={text} />;
+function InlineRich({ text, dir }: { text: string; dir: TextDirection }) {
+  return (
+    <>
+      {splitCodeSpans(text).map((seg, segIdx) =>
+        seg.kind === 'code' ? (
+          <code
+            key={segIdx}
+            dir="ltr"
+            style={{ unicodeBidi: 'isolate' }}
+            className="mx-0.5 inline-block rounded bg-muted px-1.5 py-0.5 align-middle font-mono text-[11px] text-accent-deep dark:text-accent"
+          >
+            {seg.text}
+          </code>
+        ) : (
+          <MathText key={segIdx} text={seg.text} dir={dir} />
+        )
+      )}
+    </>
+  );
 }
 
-interface TextBlock {
-  type: 'paragraph' | 'heading' | 'ul' | 'ol';
-  level?: number;
-  items?: string[];
-  text?: string;
-}
+type Block =
+  | { type: 'math'; formula: string }
+  | { type: 'code'; language: string; code: string }
+  | { type: 'heading'; level: number; text: string }
+  | { type: 'ul'; items: string[] }
+  | { type: 'ol'; items: string[] }
+  | { type: 'paragraph'; text: string };
 
-function parseTextChunk(chunk: string): TextBlock[] {
-  const blocks: TextBlock[] = [];
+function parseTextChunk(chunk: string, preserveLineBreaks: boolean): Block[] {
+  const blocks: Block[] = [];
   const lines = chunk.split('\n');
 
   let paragraphLines: string[] = [];
@@ -49,7 +73,10 @@ function parseTextChunk(chunk: string): TextBlock[] {
 
   const flushParagraph = () => {
     if (paragraphLines.length > 0) {
-      blocks.push({ type: 'paragraph', text: paragraphLines.join(' ') });
+      blocks.push({
+        type: 'paragraph',
+        text: paragraphLines.join(preserveLineBreaks ? '\n' : ' '),
+      });
       paragraphLines = [];
     }
   };
@@ -101,7 +128,7 @@ function parseTextChunk(chunk: string): TextBlock[] {
     }
 
     flushList();
-    paragraphLines.push(line.trim());
+    paragraphLines.push(preserveLineBreaks ? rawLine.trimEnd() : line.trim());
   }
 
   flushParagraph();
@@ -109,10 +136,39 @@ function parseTextChunk(chunk: string): TextBlock[] {
   return blocks;
 }
 
-export default function ChatMarkdown({ content }: { content: string }) {
+function parseNonCodeContent(raw: string, preserveLineBreaks: boolean): Block[] {
+  // Normalize alternate math delimiters only outside fenced code blocks
+  const normalized = raw
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_m, inner) => `\n$$${inner.trim()}$$\n`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_m, inner) => `$${inner.trim()}$`);
+
+  const segments = normalized.split(/(\$\$[\s\S]*?\$\$)/g).filter(Boolean);
+  const outBlocks: Block[] = [];
+
+  for (const seg of segments) {
+    const trimmed = seg.trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length >= 4) {
+      const formula = trimmed.slice(2, -2).trim();
+      if (formula) outBlocks.push({ type: 'math', formula });
+    } else {
+      outBlocks.push(...parseTextChunk(trimmed, preserveLineBreaks));
+    }
+  }
+
+  return outBlocks;
+}
+
+export default function ChatMarkdown({
+  content,
+  preserveLineBreaks = false,
+}: {
+  content: string;
+  preserveLineBreaks?: boolean;
+}) {
   const [isThinkingOpen, setIsThinkingOpen] = useState(false);
 
-  const { thinking, blocks } = useMemo(() => {
+  const { thinking, thinkingDir, blocks } = useMemo(() => {
     // 1. Extract <think> blocks (handle unclosed tag from a stopped stream)
     let thinkingText = '';
     let working = content;
@@ -130,28 +186,38 @@ export default function ChatMarkdown({ content }: { content: string }) {
       working = working.replace(/<think>[\s\S]*$/, '');
     }
 
-    // 2. Normalize alternate math delimiters
-    working = working
-      .replace(/\\\[([\s\S]*?)\\\]/g, (_m, inner) => `\n$$${inner.trim()}$$\n`)
-      .replace(/\\\(([\s\S]*?)\\\)/g, (_m, inner) => `$${inner.trim()}$`);
+    // 2. Extract fenced code blocks BEFORE math delimiter normalization so
+    //    snippets containing `$` or `\(` are never corrupted.
+    const outBlocks: Block[] = [];
+    const fenceRe = /```([A-Za-z0-9_+\-#.]*)[ \t]*\r?\n?([\s\S]*?)(?:```|$)/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
 
-    // 3. Split display math from text chunks
-    const segments = working.split(/(\$\$[\s\S]*?\$\$)/g).filter(Boolean);
-    const outBlocks: (TextBlock | { type: 'math'; formula: string })[] = [];
-
-    for (const seg of segments) {
-      const trimmed = seg.trim();
-      if (!trimmed) continue;
-      if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length >= 4) {
-        const formula = trimmed.slice(2, -2).trim();
-        if (formula) outBlocks.push({ type: 'math', formula });
-      } else {
-        outBlocks.push(...parseTextChunk(trimmed));
+    while ((match = fenceRe.exec(working)) !== null) {
+      const before = working.slice(lastIndex, match.index);
+      if (before.trim()) {
+        outBlocks.push(...parseNonCodeContent(before, preserveLineBreaks));
       }
+      const language = (match[1] || '').trim();
+      const code = (match[2] || '').replace(/\r?\n$/, '');
+      if (code.length > 0 || language.length > 0) {
+        outBlocks.push({ type: 'code', language, code });
+      }
+      lastIndex = match.index + match[0].length;
     }
 
-    return { thinking: thinkingText.trim(), blocks: outBlocks };
-  }, [content]);
+    const tail = working.slice(lastIndex);
+    if (tail.trim()) {
+      outBlocks.push(...parseNonCodeContent(tail, preserveLineBreaks));
+    }
+
+    const trimmedThinking = thinkingText.trim();
+    return {
+      thinking: trimmedThinking,
+      thinkingDir: detectTextDirection(trimmedThinking),
+      blocks: outBlocks,
+    };
+  }, [content, preserveLineBreaks]);
 
   if (!content) return null;
 
@@ -177,8 +243,8 @@ export default function ChatMarkdown({ content }: { content: string }) {
           </button>
           {isThinkingOpen && (
             <p
-              dir="auto"
-              className="animate-rise whitespace-pre-wrap border-t border-warn-line px-3 py-2 text-[11px] leading-6 text-warn-ink/90"
+              dir={thinkingDir}
+              className="animate-rise whitespace-pre-wrap border-t border-warn-line px-3 py-2 text-start text-[11px] leading-6 text-warn-ink/90"
             >
               {thinking}
             </p>
@@ -187,6 +253,25 @@ export default function ChatMarkdown({ content }: { content: string }) {
       )}
 
       {blocks.map((block, idx) => {
+        if (block.type === 'code') {
+          return (
+            <div
+              key={idx}
+              dir="ltr"
+              className="overflow-hidden rounded-lg border border-line bg-panel text-left"
+            >
+              {block.language && (
+                <div className="border-b border-line bg-muted/60 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-ink-3">
+                  {block.language}
+                </div>
+              )}
+              <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-6 text-ink">
+                <code>{block.code}</code>
+              </pre>
+            </div>
+          );
+        }
+
         if (block.type === 'math') {
           return (
             <MathFormula key={idx} formula={block.formula} block highlight />
@@ -194,61 +279,66 @@ export default function ChatMarkdown({ content }: { content: string }) {
         }
 
         if (block.type === 'heading') {
+          const dir = detectTextDirection(block.text);
           return (
             <p
               key={idx}
-              className={`font-bold text-ink ${
-                (block.level ?? 3) <= 2 ? 'text-sm' : 'text-[13px]'
+              dir={dir}
+              className={`text-start font-bold text-ink ${
+                block.level <= 2 ? 'text-sm' : 'text-[13px]'
               }`}
             >
-              <InlineRich text={block.text ?? ''} />
+              <InlineRich text={block.text} dir={dir} />
             </p>
           );
         }
 
         if (block.type === 'ul' || block.type === 'ol') {
+          const listDir = detectTextDirection(block.items.join(' '));
           return (
-            <ul key={idx} className="space-y-1.5 ps-1">
-              {(block.items ?? []).map((item, itemIdx) => (
-                <li key={itemIdx} className="flex items-start gap-2 text-[13px] leading-7 text-ink-2">
-                  <span
-                    className={`mt-2.5 shrink-0 rounded-full ${
-                      block.type === 'ol'
-                        ? 'hidden'
-                        : 'h-1 w-1 bg-accent'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  {block.type === 'ol' && (
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-accent-soft text-[10px] font-bold tabular-nums text-accent-deep dark:text-accent">
-                      {itemIdx + 1}
+            <ul key={idx} dir={listDir} className="space-y-1.5 ps-1 text-start">
+              {block.items.map((item, itemIdx) => {
+                const itemDir = detectTextDirection(item);
+                return (
+                  <li
+                    key={itemIdx}
+                    dir={itemDir}
+                    className="flex items-start gap-2 text-start text-[13px] leading-7 text-ink-2"
+                  >
+                    <span
+                      className={`mt-2.5 shrink-0 rounded-full ${
+                        block.type === 'ol'
+                          ? 'hidden'
+                          : 'h-1 w-1 bg-accent'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {block.type === 'ol' && (
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-accent-soft text-[10px] font-bold tabular-nums text-accent-deep dark:text-accent">
+                        {itemIdx + 1}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <InlineRich text={item} dir={itemDir} />
                     </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <InlineRich text={item} />
-                  </span>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           );
         }
 
         // paragraph
+        const dir = detectTextDirection(block.text);
         return (
-          <p key={idx} className="text-[13px] leading-8 text-ink-2">
-            {splitCodeSpans(block.text ?? '').map((seg, segIdx) =>
-              seg.kind === 'code' ? (
-                <code
-                  key={segIdx}
-                  dir="ltr"
-                  className="inline-block rounded bg-muted px-1.5 py-0.5 align-middle font-mono text-[11px] text-accent-deep dark:text-accent"
-                >
-                  {seg.text}
-                </code>
-              ) : (
-                <InlineRich key={segIdx} text={seg.text} />
-              )
-            )}
+          <p
+            key={idx}
+            dir={dir}
+            className={`text-start text-[13px] leading-8 text-ink-2 ${
+              preserveLineBreaks ? 'whitespace-pre-wrap' : ''
+            }`}
+          >
+            <InlineRich text={block.text} dir={dir} />
           </p>
         );
       })}
