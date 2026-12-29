@@ -12,8 +12,10 @@ import {
   FlaskConical,
   ListChecks,
   ArrowLeft,
+  Bookmark,
 } from 'lucide-react';
 import { CurriculumModule } from '@/lib/curriculum-data';
+import { makeLessonBookmarkKey } from '@/lib/study-engine';
 import MathFormula, { MathText } from '@/components/MathFormula';
 import MathBlocks from '@/components/math/MathBlocks';
 import { faNum, stripLessonNumber } from '@/lib/persian-digits';
@@ -26,6 +28,8 @@ interface LessonReaderProps {
   onSubtopicChange: (index: number) => void;
   completedSubtopics: string[];
   onToggleSubtopic: (subtopicId: string) => void;
+  isBookmarked?: (key: string) => boolean;
+  onToggleBookmark?: (key: string) => void;
   note: string;
   onUpdateNote: (text: string) => void;
   /** Cross-phase CTAs offered at the end of the lesson */
@@ -43,6 +47,8 @@ export default function LessonReader({
   onSubtopicChange,
   completedSubtopics,
   onToggleSubtopic,
+  isBookmarked,
+  onToggleBookmark,
   note,
   onUpdateNote,
   onGoToPhase,
@@ -51,6 +57,8 @@ export default function LessonReader({
     module.subtopics[subtopicIndex] || module.subtopics[0];
   const total = module.subtopics.length;
   const isDone = completedSubtopics.includes(subtopic.id);
+  const bookmarkKey = makeLessonBookmarkKey(subtopic.id);
+  const bookmarked = isBookmarked ? isBookmarked(bookmarkKey) : false;
   const isFirst = subtopicIndex === 0;
   const isLast = subtopicIndex === total - 1;
   const prevSub = !isFirst ? module.subtopics[subtopicIndex - 1] : null;
@@ -74,18 +82,36 @@ export default function LessonReader({
         <h2 className="min-w-0 flex-1 text-lg font-bold leading-8 text-ink sm:text-xl sm:leading-9">
           <MathText text={stripLessonNumber(subtopic.title)} />
         </h2>
-        <button
-          type="button"
-          onClick={() => onToggleSubtopic(subtopic.id)}
-          className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
-            isDone
-              ? 'border-ok-line bg-ok-soft text-ok-ink'
-              : 'border-line-strong bg-surface text-ink-2 hover:border-accent hover:text-accent'
-          }`}
-        >
-          <CheckCircle2 className={`h-4 w-4 ${isDone ? 'text-ok' : ''}`} />
-          {isDone ? 'مطالعه شد' : 'ثبت مطالعه'}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onToggleBookmark && (
+            <button
+              type="button"
+              onClick={() => onToggleBookmark(bookmarkKey)}
+              aria-pressed={bookmarked}
+              aria-label={bookmarked ? 'حذف نشان درس‌نامه' : 'نشان‌کردن درس‌نامه'}
+              title={bookmarked ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
+              className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border px-2.5 py-2 text-xs font-bold transition-colors ${
+                bookmarked
+                  ? 'border-warn-line bg-warn-soft text-warn-ink'
+                  : 'border-line-strong bg-surface text-ink-3 hover:border-warn hover:text-warn-ink'
+              }`}
+            >
+              <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onToggleSubtopic(subtopic.id)}
+            className={`flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+              isDone
+                ? 'border-ok-line bg-ok-soft text-ok-ink'
+                : 'border-line-strong bg-surface text-ink-2 hover:border-accent hover:text-accent'
+            }`}
+          >
+            <CheckCircle2 className={`h-4 w-4 ${isDone ? 'text-ok' : ''}`} />
+            {isDone ? 'مطالعه شد' : 'ثبت مطالعه'}
+          </button>
+        </div>
       </div>
 
       {/* Lead summary — what this lesson solves and why it matters */}

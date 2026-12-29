@@ -18,18 +18,21 @@ interface QuizPanelProps {
   module: CurriculumModule;
   quizAnswers: Record<string, number>;
   onSelectQuizAnswer: (questionId: string, optionIdx: number) => void;
+  onClearQuizAnswer?: (questionId: string) => void;
   onResetModuleQuiz: () => void;
 }
 
 /**
  * Self-assessment, one question at a time. Answer reveals instant feedback
  * plus the reasoning; a dot rail shows progress and lets the learner jump
- * around. Finishing all questions shows a score card with a retry action.
+ * around or focus strictly on wrong answers. Finishing all questions shows a
+ * score card with retry actions.
  */
 export default function QuizPanel({
   module,
   quizAnswers,
   onSelectQuizAnswer,
+  onClearQuizAnswer,
   onResetModuleQuiz,
 }: QuizPanelProps) {
   const questions = module.practiceQuestions;
@@ -41,6 +44,7 @@ export default function QuizPanel({
   }, [module.id]);
 
   const [currentIdx, setCurrentIdx] = useState(firstUnansweredIdx);
+  const [reviewWrongOnly, setReviewWrongOnly] = useState(false);
 
   if (questions.length === 0) {
     return (
@@ -50,7 +54,15 @@ export default function QuizPanel({
     );
   }
 
-  const question = questions[currentIdx];
+  const wrongQuestions = questions.filter((q) => {
+    const choice = quizAnswers[q.id];
+    return choice !== undefined && choice !== q.correctIndex;
+  });
+
+  const visibleQuestions =
+    reviewWrongOnly && wrongQuestions.length > 0 ? wrongQuestions : questions;
+  const safeIdx = Math.min(currentIdx, Math.max(0, visibleQuestions.length - 1));
+  const question = visibleQuestions[safeIdx];
   const userChoice = quizAnswers[question.id];
   const isAnswered = userChoice !== undefined;
   const isCorrect = userChoice === question.correctIndex;
@@ -65,11 +77,12 @@ export default function QuizPanel({
 
   const handleReset = () => {
     onResetModuleQuiz();
+    setReviewWrongOnly(false);
     setCurrentIdx(0);
   };
 
   /* ── Score card: every question answered ── */
-  if (allAnswered) {
+  if (allAnswered && !reviewWrongOnly) {
     const scorePercent = Math.round((correctCount / questions.length) * 100);
     return (
       <div className="animate-rise mx-auto max-w-xl rounded-xl border border-line bg-surface p-8 text-center">
@@ -97,6 +110,18 @@ export default function QuizPanel({
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {wrongQuestions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setReviewWrongOnly(true);
+                setCurrentIdx(0);
+              }}
+              className="rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-xs font-bold text-warn-ink transition-colors hover:bg-warn-tint"
+            >
+              مرور اشتباهات ({faNum(wrongQuestions.length)})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setCurrentIdx(0)}
@@ -120,13 +145,35 @@ export default function QuizPanel({
   /* ── One question at a time ── */
   return (
     <div className="mx-auto max-w-2xl">
+      {/* Wrong-answers review toggle */}
+      {wrongQuestions.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setReviewWrongOnly((v) => !v);
+              setCurrentIdx(0);
+            }}
+            className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+              reviewWrongOnly
+                ? 'border-warn-line bg-warn-soft text-warn-ink'
+                : 'border-line bg-surface text-ink-2 hover:border-warn hover:text-warn-ink'
+            }`}
+          >
+            {reviewWrongOnly
+              ? 'بازگشت به همهٔ سؤال‌ها'
+              : `فقط مرور اشتباهات (${faNum(wrongQuestions.length)})`}
+          </button>
+        </div>
+      )}
+
       {/* Progress dot rail */}
       <div
         className="mb-5 flex flex-wrap items-center gap-1.5"
         role="tablist"
         aria-label="پیشرفت خودآزمایی"
       >
-        {questions.map((q, idx) => {
+        {visibleQuestions.map((q, idx) => {
           const choice = quizAnswers[q.id];
           const state =
             choice === undefined
@@ -139,11 +186,11 @@ export default function QuizPanel({
               key={q.id}
               type="button"
               role="tab"
-              aria-selected={idx === currentIdx}
+              aria-selected={idx === safeIdx}
               aria-label={`سوال ${faNum(idx + 1)}`}
               onClick={() => setCurrentIdx(idx)}
               className={`flex h-9 w-9 items-center justify-center rounded-md text-xs font-bold tabular-nums transition-colors sm:h-8 sm:w-8 sm:text-[11px] ${
-                idx === currentIdx
+                idx === safeIdx
                   ? 'bg-accent-solid text-white'
                   : state === 'correct'
                     ? 'bg-ok-soft text-ok-ink'
@@ -164,7 +211,7 @@ export default function QuizPanel({
       {/* Question card */}
       <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
         <div className="text-xs font-bold text-accent-deep dark:text-accent">
-          سوال {faNum(currentIdx + 1)} از {faNum(questions.length)}
+          سوال {faNum(safeIdx + 1)} از {faNum(visibleQuestions.length)}
         </div>
 
         <p className="mt-2.5 text-[15px] font-semibold leading-8 text-ink">
@@ -234,6 +281,18 @@ export default function QuizPanel({
               {isCorrect ? 'پاسخ صحیح است. ' : 'پاسخ نادرست است. '}
             </strong>
             <MathText text={question.explanation} />
+            {!isCorrect && onClearQuizAnswer && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => onClearQuizAnswer(question.id)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-accent hover:text-accent"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  تلاش دوباره این سؤال
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -242,7 +301,7 @@ export default function QuizPanel({
       <div className="mt-4 flex items-center justify-between gap-3">
         <button
           type="button"
-          disabled={currentIdx === 0}
+          disabled={safeIdx === 0}
           onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
           className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-2 transition-colors hover:border-line-strong disabled:opacity-40"
         >
@@ -250,10 +309,12 @@ export default function QuizPanel({
           سوال قبلی
         </button>
 
-        {currentIdx < questions.length - 1 ? (
+        {safeIdx < visibleQuestions.length - 1 ? (
           <button
             type="button"
-            onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
+            onClick={() =>
+              setCurrentIdx((i) => Math.min(visibleQuestions.length - 1, i + 1))
+            }
             className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-accent-solid px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-deep"
           >
             سوال بعدی
@@ -261,7 +322,9 @@ export default function QuizPanel({
           </button>
         ) : (
           <span className="text-end text-xs text-ink-4">
-            آخرین سوال باقی‌مانده را جواب بده
+            {reviewWrongOnly
+              ? 'پایان مرور اشتباهات'
+              : 'آخرین سوال باقی‌مانده را جواب بده'}
           </span>
         )}
       </div>

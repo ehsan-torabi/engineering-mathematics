@@ -6,15 +6,29 @@ import {
   computeCourseProgress,
   evaluateExamResults,
   getExamQuestions,
+  getWrongQuizQuestions,
+  buildMockExamQuestions,
+  formatDurationFa,
+  buildStudyBackup,
+  parseStudyBackup,
+  makeLessonBookmarkKey,
+  makeExampleBookmarkKey,
+  makeExamBookmarkKey,
   INITIAL_STUDY_PROGRESS,
   REQUIREMENTS_SPECIFICATION,
 } from './study-engine.ts';
+import {
+  searchCourseCatalog,
+  resolveBookmarkItems,
+  getLessonHref,
+} from './course-search.ts';
 import {
   CURRICULUM_MODULES,
   getModuleDefaultLayout,
   LAYOUT_COMPLEXITY_CONFIG,
 } from './curriculum-data.ts';
 import { TEXTBOOK_NOTES } from './textbook-notes.ts';
+import { EXAM_PAPERS } from './exams/index.ts';
 
 test('extractAllFormulas aggregates formulas from all 10 curriculum modules', () => {
   const allFormulas = extractAllFormulas();
@@ -306,5 +320,111 @@ test('Parseval Fourier-integral identities hold numerically and lesson data carr
     'the wrong constant (∫f² = (1/π)∫(A²+B²)) must not reappear'
   );
 });
+
+test('getWrongQuizQuestions returns only incorrectly answered items', () => {
+  const mod0 = CURRICULUM_MODULES[0];
+  const q0 = mod0.practiceQuestions[0];
+  const q1 = mod0.practiceQuestions[1];
+  const wrongIdx = (q0.correctIndex + 1) % q0.options.length;
+  const answers = {
+    [q0.id]: wrongIdx,
+    [q1.id]: q1.correctIndex,
+  };
+  const wrongs = getWrongQuizQuestions(answers, 'all');
+  assert.equal(wrongs.length, 1);
+  assert.equal(wrongs[0].id, q0.id);
+
+  const report = computeCourseProgress({ ...INITIAL_STUDY_PROGRESS, quizAnswers: answers });
+  assert.equal(report.wrongQuestionsCount, 1);
+});
+
+test('buildMockExamQuestions respects requested count and formatDurationFa formats MM:SS in Persian digits', () => {
+  const subset = buildMockExamQuestions('all', 7, CURRICULUM_MODULES, () => 0.42);
+  assert.equal(subset.length, 7);
+  assert.equal(new Set(subset.map((q) => q.id)).size, 7);
+
+  const all = buildMockExamQuestions('module_0_prerequisites', 0);
+  assert.equal(all.length, CURRICULUM_MODULES[0].practiceQuestions.length);
+
+  assert.equal(formatDurationFa(125), '۰۲:۰۵');
+  assert.equal(formatDurationFa(0), '۰۰:۰۰');
+  assert.equal(formatDurationFa(-9), '۰۰:۰۰');
+});
+
+test('buildStudyBackup and parseStudyBackup round-trip v2 backups, accept legacy flat backups, and reject invalid files', () => {
+  const state = {
+    completedSubtopics: ['s1'],
+    completedExamples: ['e1'],
+    quizAnswers: { q1: 2 },
+    moduleNotes: { module_0_prerequisites: 'یادداشت' },
+    bookmarks: ['lesson:s1', 'exam:eq1'],
+    examRatings: { eq1: 'hard' as const },
+    examHistory: [
+      {
+        id: 'mock_1',
+        dateIso: '2026-12-29T00:00:00.000Z',
+        moduleFilter: 'all' as const,
+        questionCount: 5,
+        durationSeconds: 600,
+        elapsedSeconds: 300,
+        correctCount: 4,
+        wrongCount: 1,
+        unansweredCount: 0,
+        scorePercent: 80,
+        questionIds: ['q1', 'q2', 'q3', 'q4', 'q5'],
+        answers: { q1: 0 },
+        wrongQuestionIds: ['q2'],
+      },
+    ],
+  };
+
+  const json = JSON.stringify(buildStudyBackup(state, ['eq1']));
+  const parsed = parseStudyBackup(json);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.deepEqual(parsed.payload.progress.bookmarks, ['lesson:s1', 'exam:eq1']);
+    assert.equal(parsed.payload.progress.examRatings.eq1, 'hard');
+    assert.equal(parsed.payload.progress.examHistory.length, 1);
+    assert.deepEqual(parsed.payload.examSeenIds, ['eq1']);
+  }
+
+  const legacy = parseStudyBackup(
+    JSON.stringify({ completedSubtopics: ['s2'], quizAnswers: { q9: 1 } })
+  );
+  assert.equal(legacy.ok, true);
+  if (legacy.ok) {
+    assert.deepEqual(legacy.payload.progress.completedSubtopics, ['s2']);
+    assert.deepEqual(legacy.payload.progress.bookmarks, []);
+  }
+
+  assert.equal(parseStudyBackup('not-json').ok, false);
+  assert.equal(parseStudyBackup(JSON.stringify({ hello: 'world' })).ok, false);
+});
+
+test('searchCourseCatalog and resolveBookmarkItems return valid navigable links across content types', () => {
+  const hits = searchCourseCatalog('پارسوال', { limit: 30 });
+  assert.ok(hits.length >= 2);
+  assert.ok(hits.some((h) => h.kind === 'formula'));
+  assert.ok(hits.every((h) => h.href.startsWith('/')));
+
+  assert.equal(getLessonHref('module_0_prerequisites', 0), '/module/module_0_prerequisites');
+  assert.equal(getLessonHref('module_0_prerequisites', 2), '/module/module_0_prerequisites/lesson/3');
+
+  const sampleSub = CURRICULUM_MODULES[0].subtopics[1];
+  const sampleEx = CURRICULUM_MODULES[0].workedExamples[0];
+  const sampleExamQ = EXAM_PAPERS[0].questions[0];
+
+  const resolved = resolveBookmarkItems([
+    makeLessonBookmarkKey(sampleSub.id),
+    makeExampleBookmarkKey(sampleEx.id),
+    makeExamBookmarkKey(sampleExamQ.id),
+  ]);
+  assert.equal(resolved.length, 3);
+  assert.equal(resolved[0].kind, 'lesson');
+  assert.equal(resolved[1].kind, 'example');
+  assert.equal(resolved[2].kind, 'exam');
+  assert.ok(resolved[2].href.includes('/exams?paper='));
+});
+
 
 

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   PenTool,
   Highlighter,
@@ -22,6 +23,12 @@ import {
   ScratchpadBackdrop,
   Point2D,
   StrokeRecord,
+  SCRATCHPAD_INK_OPTIONS,
+  SCRATCHPAD_STORAGE_KEY,
+  resolveScratchpadColor,
+  getScratchpadScopeKey,
+  getScratchpadScopeLabel,
+  normalizeScratchpadStore,
   createInitialHistory,
   pushStroke,
   undoStroke,
@@ -29,19 +36,12 @@ import {
   clearStrokes,
   createCoordinateAxisStrokes,
 } from '@/lib/scratchpad-utils';
+import { faNum } from '@/lib/persian-digits';
 
 interface InteractiveScratchpadProps {
   externalOpen?: boolean;
   onExternalToggle?: (open: boolean) => void;
 }
-
-const INK_COLORS = [
-  { id: 'slate', value: 'var(--chart-axis)', label: 'مشکی' },
-  { id: 'blue', value: 'var(--chart-accent)', label: 'آبی مهندسی' },
-  { id: 'red', value: 'var(--chart-danger)', label: 'قرمز' },
-  { id: 'emerald', value: 'var(--chart-ok)', label: 'سبز' },
-  { id: 'amber', value: 'var(--chart-warn)', label: 'نارنجی' },
-];
 
 const STROKE_SIZES = [
   { size: 2.5, label: 'ظریف' },
@@ -49,34 +49,180 @@ const STROKE_SIZES = [
   { size: 8, label: 'ضخیم' },
 ];
 
+function readStoreFromStorage(): Record<string, StrokeRecord[]> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(SCRATCHPAD_STORAGE_KEY);
+    if (!raw) return {};
+    return normalizeScratchpadStore(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+function writeScopeToStorage(scopeKey: string, strokes: StrokeRecord[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    const store = readStoreFromStorage();
+    if (strokes.length === 0) {
+      delete store[scopeKey];
+    } else {
+      store[scopeKey] = strokes;
+    }
+    window.localStorage.setItem(SCRATCHPAD_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function isDarkModeActive(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.classList.contains('dark');
+}
+
 export default function InteractiveScratchpad({
   externalOpen,
   onExternalToggle,
 }: InteractiveScratchpadProps) {
+  const pathname = usePathname();
+  const scopeKey = useMemo(() => getScratchpadScopeKey(pathname), [pathname]);
+  const scopeLabel = useMemo(() => getScratchpadScopeLabel(scopeKey), [scopeKey]);
+
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = externalOpen !== undefined ? externalOpen : internalOpen;
 
-  const setOpen = (next: boolean) => {
-    setInternalOpen(next);
-    onExternalToggle?.(next);
-  };
+  const setOpen = useCallback(
+    (next: boolean) => {
+      setInternalOpen(next);
+      onExternalToggle?.(next);
+    },
+    [onExternalToggle]
+  );
 
   const [tool, setTool] = useState<ScratchpadTool>('pen');
-  const [color, setColor] = useState<string>('var(--chart-accent)');
+  const [inkId, setInkId] = useState<string>('blue');
   const [strokeSize, setStrokeSize] = useState<number>(2.5);
   const [backdrop, setBackdrop] = useState<ScratchpadBackdrop>('transparent');
   const [passThroughMode, setPassThroughMode] = useState<boolean>(false);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
-  const [history, setHistory] = useState(createInitialHistory);
+  const [isDark, setIsDark] = useState<boolean>(false);
+  const [historyByScope, setHistoryByScope] = useState<
+    Record<string, ReturnType<typeof createInitialHistory>>
+  >({});
+
+  const history =
+    historyByScope[scopeKey] ?? createInitialHistory([]);
+
+  // Hydrate persisted strokes for the active scope once on mount / route change
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setIsDark(isDarkModeActive());
+      const store = readStoreFromStorage();
+      setHistoryByScope((prev) => {
+        if (prev[scopeKey]) return prev;
+        const saved = store[scopeKey] ?? [];
+        return { ...prev, [scopeKey]: createInitialHistory(saved) };
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [scopeKey]);
+
+  // Listen for theme toggles on <html> so stroke colors adapt immediately
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(() => {
+      setIsDark(isDarkModeActive());
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => obs.disconnect();
+  }, []);
+
+  // Re-sync if a JSON backup is imported into localStorage
+  useEffect(() => {
+    const handleBackupSync = () => {
+      const store = readStoreFromStorage();
+      setHistoryByScope(() => {
+        const next: Record<string, ReturnType<typeof createInitialHistory>> = {};
+        for (const [k, strokes] of Object.entries(store)) {
+          next[k] = createInitialHistory(strokes);
+        }
+        return next;
+      });
+    };
+    window.addEventListener('eng-math-scratchpad-updated', handleBackupSync);
+    return () =>
+      window.removeEventListener('eng-math-scratchpad-updated', handleBackupSync);
+  }, []);
+
+  const updateCurrentHistory = useCallback(
+    (
+      updater: (
+        prev: ReturnType<typeof createInitialHistory>
+      ) => ReturnType<typeof createInitialHistory>
+    ) => {
+      setHistoryByScope((prevMap) => {
+        const current = prevMap[scopeKey] ?? createInitialHistory([]);
+        const updated = updater(current);
+        writeScopeToStorage(scopeKey, updated.present);
+        return { ...prevMap, [scopeKey]: updated };
+      });
+    },
+    [scopeKey]
+  );
+
+  // Keyboard shortcuts while open: Esc closes, Ctrl/Cmd+Z undo, Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redo
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'z' && e.shiftKey) {
+          e.preventDefault();
+          updateCurrentHistory((prev) => redoStroke(prev));
+        } else if (key === 'z') {
+          e.preventDefault();
+          updateCurrentHistory((prev) => undoStroke(prev));
+        } else if (key === 'y') {
+          e.preventDefault();
+          updateCurrentHistory((prev) => redoStroke(prev));
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, setOpen, updateCurrentHistory]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeStrokeRef = useRef<StrokeRecord | null>(null);
   const isDrawingRef = useRef<boolean>(false);
 
-  // Render a single stroke onto a 2D canvas context
+  // Render a single stroke onto a 2D canvas context using concrete resolved colors
   const drawStrokeOnCtx = useCallback(
-    (ctx: CanvasRenderingContext2D, stroke: StrokeRecord) => {
+    (
+      ctx: CanvasRenderingContext2D,
+      stroke: StrokeRecord,
+      darkMode: boolean
+    ) => {
       if (stroke.points.length === 0) return;
+
+      const resolvedColor = resolveScratchpadColor(stroke.color, darkMode);
 
       ctx.save();
       ctx.lineCap = 'round';
@@ -88,12 +234,12 @@ export default function InteractiveScratchpad({
         ctx.lineWidth = stroke.size * 5;
       } else if (stroke.tool === 'highlighter') {
         ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = stroke.color;
-        ctx.globalAlpha = 0.32;
+        ctx.strokeStyle = resolvedColor;
+        ctx.globalAlpha = darkMode ? 0.36 : 0.3;
         ctx.lineWidth = stroke.size * 4.5;
       } else {
         ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = stroke.color;
+        ctx.strokeStyle = resolvedColor;
         ctx.globalAlpha = 1;
         ctx.lineWidth = stroke.size;
       }
@@ -104,7 +250,7 @@ export default function InteractiveScratchpad({
       if (pts.length === 1) {
         ctx.arc(pts[0].x, pts[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
         ctx.fillStyle =
-          stroke.tool === 'eraser' ? 'rgba(0,0,0,1)' : stroke.color;
+          stroke.tool === 'eraser' ? 'rgba(0,0,0,1)' : resolvedColor;
         ctx.fill();
       } else if (stroke.tool === 'line') {
         const first = pts[0];
@@ -129,7 +275,7 @@ export default function InteractiveScratchpad({
     []
   );
 
-  // Full redraw of canvas including optional grid/whiteboard backdrop and all committed + active strokes
+  // Full redraw of canvas with all committed + active strokes
   const redrawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -144,18 +290,16 @@ export default function InteractiveScratchpad({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    // Draw all committed strokes first
     for (const st of history.present) {
-      drawStrokeOnCtx(ctx, st);
+      drawStrokeOnCtx(ctx, st, isDark);
     }
 
-    // Draw currently active stroke
     if (activeStrokeRef.current) {
-      drawStrokeOnCtx(ctx, activeStrokeRef.current);
+      drawStrokeOnCtx(ctx, activeStrokeRef.current, isDark);
     }
 
     ctx.restore();
-  }, [history.present, drawStrokeOnCtx]);
+  }, [history.present, isDark, drawStrokeOnCtx]);
 
   // Resize canvas to match viewport size with devicePixelRatio sharpness
   useEffect(() => {
@@ -185,7 +329,7 @@ export default function InteractiveScratchpad({
     if (isOpen) {
       redrawCanvas();
     }
-  }, [isOpen, history.present, backdrop, redrawCanvas]);
+  }, [isOpen, history.present, backdrop, isDark, redrawCanvas]);
 
   const getPointerPoint = (
     e: React.PointerEvent<HTMLCanvasElement>
@@ -207,7 +351,7 @@ export default function InteractiveScratchpad({
     activeStrokeRef.current = {
       id: `stroke-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       tool,
-      color,
+      color: inkId,
       size: strokeSize,
       points: [pt],
     };
@@ -236,14 +380,14 @@ export default function InteractiveScratchpad({
     const finished = activeStrokeRef.current;
     isDrawingRef.current = false;
     activeStrokeRef.current = null;
-    setHistory((prev) => pushStroke(prev, finished));
+    updateCurrentHistory((prev) => pushStroke(prev, finished));
   };
 
   const handleStampAxes = () => {
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
-    const axisStrokes = createCoordinateAxisStrokes(cx, cy, 120, 'var(--chart-axis)');
-    setHistory((prev) => {
+    const axisStrokes = createCoordinateAxisStrokes(cx, cy, 120, 'slate');
+    updateCurrentHistory((prev) => {
       let next = prev;
       for (const st of axisStrokes) {
         next = pushStroke(next, st);
@@ -256,39 +400,60 @@ export default function InteractiveScratchpad({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Create an export canvas with white background so exported notes are legible anywhere
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = canvas.width;
     exportCanvas.height = canvas.height;
     const eCtx = exportCanvas.getContext('2d');
     if (!eCtx) return;
 
-    eCtx.fillStyle = '#FFFFFF';
+    // Theme-aware background so light ink stays visible in dark mode exports
+    eCtx.fillStyle = isDark ? '#0f172a' : '#ffffff';
     eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+    // Optional grid lines for exported grid/whiteboard notes
+    if (backdrop === 'grid' || backdrop === 'whiteboard') {
+      const dpr = window.devicePixelRatio || 1;
+      const step = 28 * dpr;
+      eCtx.strokeStyle = isDark
+        ? 'rgba(148, 163, 184, 0.16)'
+        : 'rgba(148, 163, 184, 0.25)';
+      eCtx.lineWidth = Math.max(1, dpr * 0.75);
+      eCtx.beginPath();
+      for (let x = 0; x < exportCanvas.width; x += step) {
+        eCtx.moveTo(x, 0);
+        eCtx.lineTo(x, exportCanvas.height);
+      }
+      for (let y = 0; y < exportCanvas.height; y += step) {
+        eCtx.moveTo(0, y);
+        eCtx.lineTo(exportCanvas.width, y);
+      }
+      eCtx.stroke();
+    }
+
     eCtx.drawImage(canvas, 0, 0);
 
     const dataUrl = exportCanvas.toDataURL('image/png');
     const link = document.createElement('a');
-    link.download = `math-scratchpad-${Date.now()}.png`;
+    link.download = `math-scratchpad-${scopeKey.replace(/[^a-z0-9_-]/gi, '-')}.png`;
     link.href = dataUrl;
     link.click();
   };
 
   return (
     <>
-      {/* Floating Launcher Button — compact icon on mobile so it never covers content/navigation */}
+      {/* Floating Launcher Button — compact icon on mobile so it never covers content */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-30 flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-accent bg-accent-solid text-xs font-bold text-white shadow-lg transition hover:bg-accent-deep sm:bottom-5 sm:left-6 sm:h-auto sm:w-auto sm:rounded-xl sm:px-4 sm:py-3"
+          className="print:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-30 flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-accent bg-accent-solid text-xs font-bold text-white shadow-lg transition hover:bg-accent-deep sm:bottom-5 sm:left-6 sm:h-auto sm:w-auto sm:rounded-xl sm:px-4 sm:py-3"
           aria-label="باز کردن تخته یادداشت و حل دستی (Scratchpad)"
         >
           <PenTool className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
           <span className="hidden sm:inline">تخته یادداشت و حل دستی</span>
           {history.present.length > 0 && (
             <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-solid px-1 font-mono text-[10px] text-white sm:static sm:h-auto sm:min-w-0 sm:rounded-md sm:bg-white/20 sm:px-1.5 sm:py-0.5">
-              {history.present.length}
+              {faNum(history.present.length)}
             </span>
           )}
         </button>
@@ -297,7 +462,7 @@ export default function InteractiveScratchpad({
       {/* Active Floating Overlay & Canvas */}
       {isOpen && (
         <div
-          className={`fixed inset-0 z-40 ${
+          className={`print:hidden fixed inset-0 z-40 ${
             passThroughMode ? 'pointer-events-none' : 'pointer-events-auto'
           }`}
           role="region"
@@ -309,8 +474,8 @@ export default function InteractiveScratchpad({
               backdrop === 'whiteboard'
                 ? 'bg-panel/95'
                 : backdrop === 'grid'
-                ? 'bg-panel/75'
-                : 'bg-transparent'
+                  ? 'bg-panel/75'
+                  : 'bg-transparent'
             }`}
             style={
               backdrop === 'grid' || backdrop === 'whiteboard'
@@ -334,12 +499,12 @@ export default function InteractiveScratchpad({
               passThroughMode
                 ? 'pointer-events-none cursor-default'
                 : tool === 'eraser'
-                ? 'cursor-cell'
-                : 'cursor-crosshair'
+                  ? 'cursor-cell'
+                  : 'cursor-crosshair'
             }`}
           />
 
-          {/* Floating Control Dock (Always interactive even when passThroughMode is true) */}
+          {/* Floating Control Dock */}
           <div className="pointer-events-auto fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-4xl rounded-2xl border border-line-strong bg-surface/95 p-2.5 shadow-xl backdrop-blur-md sm:inset-x-auto sm:bottom-5 sm:left-1/2 sm:w-[95vw] sm:-translate-x-1/2 sm:p-3">
             {/* Top Status & Collapse Bar */}
             <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
@@ -348,17 +513,19 @@ export default function InteractiveScratchpad({
                   <PenTool className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0">
-                  <span className="block truncate text-xs font-bold text-ink">
-                    تخته یادداشت تعاملی
+                  <span className="flex items-center gap-1.5 truncate text-xs font-bold text-ink">
+                    <span>تخته یادداشت</span>
+                    <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent-deep dark:text-accent">
+                      {scopeLabel}
+                    </span>
                   </span>
                   <span className="hidden text-[11px] text-ink-4 sm:inline">
-                    با ماوس یا قلم لمسی روابط و مشتقات را مستقیماً روی صفحه بنویسید
+                    ذخیرهٔ خودکار برای همین صفحه · Ctrl+Z بازگشت · Esc بستن
                   </span>
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {/* Toggle between Drawing and Interacting with underlying UI */}
                 <button
                   type="button"
                   onClick={() => setPassThroughMode((p) => !p)}
@@ -367,12 +534,12 @@ export default function InteractiveScratchpad({
                       ? 'border-ok bg-ok-soft text-ok-ink'
                       : 'border-line-strong bg-panel text-ink-2 hover:bg-muted'
                   }`}
-                  title="در حالت تعامل با صفحه، دست‌خط شما باقی می‌ماند اما می‌توانید اسلایدرها و دکمه‌های زیر صفحه را تغییر دهید"
+                  title="در حالت تعامل با صفحه، دست‌خط باقی می‌ماند اما می‌توانید اسلایدرها و دکمه‌های زیر صفحه را تغییر دهید"
                 >
                   <MousePointerClick className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden sm:inline">
                     {passThroughMode
-                      ? 'حالت تعامل با صفحه زیرین (فعال)'
+                      ? 'حالت تعامل فعال'
                       : 'تعامل با صفحه زیرین'}
                   </span>
                   <span className="sm:hidden">
@@ -456,25 +623,28 @@ export default function InteractiveScratchpad({
                     role="group"
                     aria-label="رنگ قلم"
                   >
-                    {INK_COLORS.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          setPassThroughMode(false);
-                          if (tool === 'eraser') setTool('pen');
-                          setColor(c.value);
-                        }}
-                        className={`h-6 w-6 rounded-full border-2 transition-transform ${
-                          color === c.value && tool !== 'eraser'
-                            ? 'scale-110 border-ink ring-2 ring-accent/40'
-                            : 'border-white shadow-2xs'
-                        }`}
-                        style={{ backgroundColor: c.value }}
-                        title={c.label}
-                        aria-label={c.label}
-                      />
-                    ))}
+                    {SCRATCHPAD_INK_OPTIONS.map((c) => {
+                      const hex = isDark ? c.darkHex : c.lightHex;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setPassThroughMode(false);
+                            if (tool === 'eraser') setTool('pen');
+                            setInkId(c.id);
+                          }}
+                          className={`h-6 w-6 rounded-full border-2 transition-transform ${
+                            inkId === c.id && tool !== 'eraser'
+                              ? 'scale-110 border-ink ring-2 ring-accent/40'
+                              : 'border-white shadow-2xs'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                          title={c.label}
+                          aria-label={c.label}
+                        />
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
@@ -524,9 +694,11 @@ export default function InteractiveScratchpad({
                   <button
                     type="button"
                     disabled={history.past.length === 0}
-                    onClick={() => setHistory((prev) => undoStroke(prev))}
+                    onClick={() =>
+                      updateCurrentHistory((prev) => undoStroke(prev))
+                    }
                     className="rounded-lg border border-line-strong bg-surface p-1.5 text-ink-2 hover:bg-muted disabled:opacity-40"
-                    title="بازگشت (Undo)"
+                    title="بازگشت (Ctrl+Z)"
                     aria-label="بازگشت (Undo)"
                   >
                     <Undo2 className="h-4 w-4" />
@@ -535,9 +707,11 @@ export default function InteractiveScratchpad({
                   <button
                     type="button"
                     disabled={history.future.length === 0}
-                    onClick={() => setHistory((prev) => redoStroke(prev))}
+                    onClick={() =>
+                      updateCurrentHistory((prev) => redoStroke(prev))
+                    }
                     className="rounded-lg border border-line-strong bg-surface p-1.5 text-ink-2 hover:bg-muted disabled:opacity-40"
-                    title="انجام مجدد (Redo)"
+                    title="انجام مجدد (Ctrl+Y)"
                     aria-label="انجام مجدد (Redo)"
                   >
                     <Redo2 className="h-4 w-4" />
@@ -546,9 +720,11 @@ export default function InteractiveScratchpad({
                   <button
                     type="button"
                     disabled={history.present.length === 0}
-                    onClick={() => setHistory((prev) => clearStrokes(prev))}
+                    onClick={() =>
+                      updateCurrentHistory((prev) => clearStrokes(prev))
+                    }
                     className="flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-danger-ink hover:bg-danger-soft disabled:opacity-40"
-                    title="پاک کردن کل صفحه"
+                    title="پاک کردن یادداشت این صفحه"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     پاک‌سازی

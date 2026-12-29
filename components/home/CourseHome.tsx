@@ -1,35 +1,98 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowLeft,
   Award,
   BookMarked,
+  Bookmark,
+  BookOpen,
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
   Cpu,
+  FileSpreadsheet,
   GraduationCap,
+  HardDrive,
   Landmark,
+  Layers,
+  PenLine,
   Play,
+  Search,
+  Trash2,
+  X,
 } from 'lucide-react';
+import PWAInstallButton from '@/components/pwa/PWAInstallButton';
 import { CURRICULUM_MODULES, MODULE_ENRICHMENT } from '@/lib/curriculum-data';
 import { EXAM_PAPERS, TOTAL_EXAM_QUESTIONS } from '@/lib/exams';
 import { useStudyProgress } from '@/lib/study-progress-context';
 import { useCourseTools } from '@/components/shell/AppChrome';
-import { MathText } from '@/components/MathFormula';
+import {
+  resolveBookmarkItems,
+  searchCourseCatalog,
+  type SearchResultKind,
+} from '@/lib/course-search';
+import MathFormula, { MathText } from '@/components/MathFormula';
 import { faNum } from '@/lib/persian-digits';
+
+const SEARCH_KIND_TABS: { id: SearchResultKind | 'all'; label: string }[] = [
+  { id: 'all', label: 'همه' },
+  { id: 'lesson', label: 'درس‌نامه' },
+  { id: 'formula', label: 'فرمول' },
+  { id: 'example', label: 'مثال' },
+  { id: 'exam', label: 'امتحان' },
+];
+
+function kindBadgeLabel(kind: SearchResultKind): string {
+  switch (kind) {
+    case 'lesson':
+      return 'درس‌نامه';
+    case 'formula':
+      return 'فرمول';
+    case 'example':
+      return 'مثال';
+    case 'exam':
+      return 'امتحان';
+  }
+}
 
 /**
  * Course map — the home surface. Answers one question first («where do I
- * continue?») and then shows the whole course as a calm, scannable list.
- * This replaces the old roadmap modal: progress is the home, not a popup.
- * Module rows push real routes, so browser back/forward works natively.
+ * continue?»), adds instant course-wide search + active recall shortcuts
+ * (timed mock exam, review mistakes, bookmarks, JSON backup), and then shows
+ * the whole course as a calm, scannable list.
  */
 export default function CourseHome() {
   const router = useRouter();
-  const { courseProgress } = useStudyProgress();
-  const { openExam, openFormulas } = useCourseTools();
+  const {
+    courseProgress,
+    bookmarks,
+    toggleBookmark,
+    examHistory,
+  } = useStudyProgress();
+  const { openExam, openFormulas, openBackup } = useCourseTools();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchKind, setSearchKind] = useState<SearchResultKind | 'all'>('all');
+  const [copiedFormulaId, setCopiedFormulaId] = useState<string | null>(null);
+  const [showBookmarks, setShowBookmarks] = useState(false);
+
+  const searchResults = useMemo(
+    () =>
+      searchQuery.trim()
+        ? searchCourseCatalog(searchQuery, { kind: searchKind, limit: 20 })
+        : [],
+    [searchQuery, searchKind]
+  );
+
+  const resolvedBookmarks = useMemo(
+    () => resolveBookmarkItems(bookmarks),
+    [bookmarks]
+  );
 
   const openModule = (moduleId: string, subtopicIndex?: number) => {
     router.push(
@@ -39,13 +102,22 @@ export default function CourseHome() {
     );
   };
 
+  const handleCopyLatex = (id: string, formula: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(formula).catch(() => {});
+    }
+    setCopiedFormulaId(id);
+    window.setTimeout(() => {
+      setCopiedFormulaId((prev) => (prev === id ? null : prev));
+    }, 1600);
+  };
+
   const next = courseProgress.recommendedNextAction;
-  const nextModule = CURRICULUM_MODULES.find((m) => m.id === next.moduleId);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       {/* Course identity */}
-      <div className="mb-6 sm:mb-8">
+      <div className="mb-5 sm:mb-6">
         <h1 className="text-xl font-bold leading-9 text-ink sm:text-2xl sm:leading-10">
           آزمایشگاه تعاملی ریاضیات مهندسی
         </h1>
@@ -64,13 +136,112 @@ export default function CourseHome() {
             تسلط کل {faNum(courseProgress.overallMasteryPercent)}٪
           </span>
         </div>
+
+        <div className="mt-3 empty:hidden">
+          <PWAInstallButton variant="pill" />
+        </div>
       </div>
+
+      {/* Course-wide live search bar */}
+      <section aria-label="جستجو در کل دوره" className="mb-5 sm:mb-6">
+        <div className="relative">
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-4" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="جستجو در درس‌نامه‌ها، فرمول‌ها، مثال‌ها و امتحانات…"
+            aria-label="جستجو در کل دوره"
+            className="min-h-[46px] w-full rounded-xl border border-line-strong bg-surface py-2.5 pe-10 ps-10 text-base text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-accent sm:text-sm"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="پاک کردن جستجو"
+              className="absolute end-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-4 hover:bg-muted hover:text-ink"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {searchQuery.trim().length > 0 && (
+          <div className="animate-rise mt-2.5 overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-3 py-2">
+              {SEARCH_KIND_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSearchKind(tab.id)}
+                  className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    searchKind === tab.id
+                      ? 'bg-accent-solid text-white'
+                      : 'bg-surface text-ink-3 hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+              <span className="ms-auto shrink-0 ps-2 text-[11px] tabular-nums text-ink-4">
+                {faNum(searchResults.length)} نتیجه
+              </span>
+            </div>
+
+            {searchResults.length === 0 ? (
+              <p className="p-5 text-center text-xs text-ink-3">
+                نتیجه‌ای برای «{searchQuery.trim()}» پیدا نشد.
+              </p>
+            ) : (
+              <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
+                {searchResults.map((res) => (
+                  <li key={res.id} className="p-3 transition-colors hover:bg-panel/80">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link href={res.href} className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-4">
+                          <span className="rounded bg-accent-soft px-1.5 py-0.5 font-bold text-accent-deep dark:text-accent">
+                            {kindBadgeLabel(res.kind)}
+                          </span>
+                          <span className="truncate">{res.subtitle}</span>
+                        </div>
+                        <div className="mt-1 line-clamp-2 text-xs font-bold leading-6 text-ink sm:text-[13px]">
+                          <MathText text={res.title} />
+                        </div>
+                        {res.formula && (
+                          <div className="mt-1.5 overflow-x-auto rounded-lg border border-line bg-paper px-2.5 py-1">
+                            <MathFormula formula={res.formula} block={false} />
+                          </div>
+                        )}
+                      </Link>
+                      {res.kind === 'formula' && res.formula && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLatex(res.id, res.formula!)}
+                          aria-label="کپی کد LaTeX"
+                          className="flex min-h-[34px] shrink-0 items-center gap-1 rounded-md border border-line bg-paper px-2 py-1 text-[11px] font-semibold text-ink-3 hover:border-accent hover:text-accent"
+                        >
+                          {copiedFormulaId === res.id ? (
+                            <Check className="h-3.5 w-3.5 text-ok" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          LaTeX
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Continue card — the single primary action on this screen */}
       <button
         type="button"
         onClick={() => openModule(next.moduleId, next.subtopicIndex)}
-        className="group mb-8 flex w-full flex-col items-stretch gap-3 rounded-xl border border-accent-line bg-accent-soft p-4 text-start transition-colors hover:bg-accent-tint sm:mb-10 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5"
+        className="group mb-4 flex w-full flex-col items-stretch gap-3 rounded-xl border border-accent-line bg-accent-soft p-4 text-start transition-colors hover:bg-accent-tint sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5"
       >
         <div className="min-w-0">
           <div className="text-xs font-bold text-accent-deep dark:text-accent">
@@ -85,6 +256,135 @@ export default function CourseHome() {
           ادامه بده
         </span>
       </button>
+
+      {/* Active recall quick strip */}
+      <div className="mb-7 grid grid-cols-1 gap-2 sm:mb-9 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => openExam('timed')}
+          className="flex min-h-[58px] items-center gap-3 rounded-xl border border-line bg-surface p-3.5 text-start transition-colors hover:border-accent-line hover:bg-accent-soft/40"
+        >
+          <Clock className="h-5 w-5 shrink-0 text-accent" />
+          <span className="min-w-0">
+            <span className="block text-xs font-bold text-ink">آزمون زمان‌دار</span>
+            <span className="block text-[11px] text-ink-3">
+              {examHistory.length > 0
+                ? `${faNum(examHistory.length)} سابقه · آخرین ${faNum(examHistory[0].scorePercent)}٪`
+                : 'شبیه‌ساز با تاریخچه نمره'}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => openExam('mistakes')}
+          className="flex min-h-[58px] items-center gap-3 rounded-xl border border-line bg-surface p-3.5 text-start transition-colors hover:border-warn-line hover:bg-warn-soft/50"
+        >
+          <AlertTriangle
+            className={`h-5 w-5 shrink-0 ${
+              courseProgress.wrongQuestionsCount > 0 ? 'text-warn' : 'text-ink-4'
+            }`}
+          />
+          <span className="min-w-0">
+            <span className="block text-xs font-bold text-ink">مرور اشتباهات</span>
+            <span className="block text-[11px] text-ink-3">
+              {courseProgress.wrongQuestionsCount > 0
+                ? `${faNum(courseProgress.wrongQuestionsCount)} سؤال برای تلاش دوباره`
+                : 'فعلاً اشتباهی ثبت نشده'}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowBookmarks((v) => !v)}
+          aria-expanded={showBookmarks}
+          className={`flex min-h-[58px] items-center gap-3 rounded-xl border p-3.5 text-start transition-colors ${
+            showBookmarks
+              ? 'border-warn-line bg-warn-soft'
+              : 'border-line bg-surface hover:border-warn-line hover:bg-warn-soft/40'
+          }`}
+        >
+          <Bookmark
+            className={`h-5 w-5 shrink-0 ${
+              resolvedBookmarks.length > 0
+                ? 'fill-warn text-warn'
+                : 'text-ink-4'
+            }`}
+          />
+          <span className="min-w-0">
+            <span className="block text-xs font-bold text-ink">نشان‌شده‌ها</span>
+            <span className="block text-[11px] text-ink-3">
+              {resolvedBookmarks.length > 0
+                ? `${faNum(resolvedBookmarks.length)} مورد ذخیره‌شده`
+                : 'درس‌نامه، مثال یا سؤال'}
+            </span>
+          </span>
+        </button>
+      </div>
+
+      {/* Expandable bookmarks drawer */}
+      {showBookmarks && (
+        <section
+          aria-label="نشان‌شده‌های من"
+          className="animate-rise mb-8 rounded-xl border border-warn-line bg-surface p-4"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+              <Bookmark className="h-4 w-4 fill-warn text-warn" />
+              نشان‌شده‌های من ({faNum(resolvedBookmarks.length)})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowBookmarks(false)}
+              className="text-xs font-semibold text-ink-4 hover:text-ink"
+            >
+              بستن
+            </button>
+          </div>
+          {resolvedBookmarks.length === 0 ? (
+            <p className="py-3 text-center text-xs leading-6 text-ink-3">
+              روی آیکون نشان در درس‌نامه‌ها، مسائل حل‌شده یا سؤال‌های بانک امتحانات بزن تا برای مرور شب امتحان اینجا جمع شوند.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {resolvedBookmarks.map((item) => {
+                const Icon =
+                  item.kind === 'lesson'
+                    ? BookOpen
+                    : item.kind === 'example'
+                      ? PenLine
+                      : GraduationCap;
+                return (
+                  <li
+                    key={item.key}
+                    className="flex items-center gap-2.5 rounded-lg border border-line bg-panel p-2.5"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-accent" />
+                    <Link href={item.href} className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-ink hover:text-accent-deep dark:hover:text-accent">
+                        <MathText text={item.title} />
+                      </span>
+                      <span className="block truncate text-[11px] text-ink-4">
+                        {item.subtitle}
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => toggleBookmark(item.key)}
+                      aria-label="حذف از نشان‌شده‌ها"
+                      title="حذف از نشان‌شده‌ها"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-4 hover:bg-muted hover:text-danger-ink"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* Module list */}
       <h2 className="mb-3 text-sm font-bold text-ink-3">فصل‌های دوره</h2>
@@ -216,7 +516,7 @@ export default function CourseHome() {
 
         <button
           type="button"
-          onClick={openExam}
+          onClick={() => openExam('practice')}
           className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong"
         >
           <Award className="h-5 w-5 shrink-0 text-accent" />
@@ -229,6 +529,32 @@ export default function CourseHome() {
           </span>
         </button>
 
+        <Link
+          href="/formulas"
+          className="flex items-center gap-3 rounded-xl border border-accent-line bg-accent-soft/60 p-4 text-start transition-colors hover:bg-accent-tint/70"
+        >
+          <FileSpreadsheet className="h-5 w-5 shrink-0 text-accent" />
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-ink">برگه فرمول قابل چاپ</span>
+            <span className="block text-xs text-ink-3">
+              خروجی A4 فشرده و PDF شب امتحان
+            </span>
+          </span>
+        </Link>
+
+        <Link
+          href="/flashcards"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-colors hover:border-accent-line hover:bg-accent-soft/40"
+        >
+          <Layers className="h-5 w-5 shrink-0 text-accent" />
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-ink">فلش‌کارت فرمول‌ها</span>
+            <span className="block text-xs text-ink-3">
+              مرور فعال و امتیازدهی تسلط
+            </span>
+          </span>
+        </Link>
+
         <button
           type="button"
           onClick={openFormulas}
@@ -236,16 +562,30 @@ export default function CourseHome() {
         >
           <BookMarked className="h-5 w-5 shrink-0 text-accent" />
           <span className="min-w-0">
-            <span className="block text-sm font-bold text-ink">بانک فرمول‌ها</span>
+            <span className="block text-sm font-bold text-ink">جستجوی سریع فرمول‌ها</span>
             <span className="block text-xs text-ink-3">
               جستجو میان همه قضایا و روابط
             </span>
           </span>
         </button>
 
+        <button
+          type="button"
+          onClick={openBackup}
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong"
+        >
+          <HardDrive className="h-5 w-5 shrink-0 text-accent" />
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-ink">پشتیبان‌گیری محلی</span>
+            <span className="block text-xs text-ink-3">
+              خروجی پیشرفت و دست‌خط‌ها به‌صورت JSON
+            </span>
+          </span>
+        </button>
+
         <Link
           href="/about"
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong"
+          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong sm:col-span-2"
         >
           <Cpu className="h-5 w-5 shrink-0 text-accent" />
           <span className="min-w-0">
@@ -255,7 +595,6 @@ export default function CourseHome() {
             </span>
           </span>
         </Link>
-
       </div>
     </div>
   );

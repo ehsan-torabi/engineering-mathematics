@@ -60,7 +60,10 @@ export default function ModulePageClient({
     moduleSummaryFor,
     toggleSubtopic,
     toggleExample,
+    isBookmarked,
+    toggleBookmark,
     selectQuizAnswer,
+    clearQuizAnswer,
     resetQuizAnswers,
     updateModuleNote,
   } = useStudyProgress();
@@ -116,7 +119,10 @@ export default function ModulePageClient({
       moduleSummary={moduleSummary}
       onToggleSubtopic={toggleSubtopic}
       onToggleExample={toggleExample}
+      isBookmarked={isBookmarked}
+      onToggleBookmark={toggleBookmark}
       onSelectQuizAnswer={selectQuizAnswer}
+      onClearQuizAnswer={clearQuizAnswer}
       onResetModuleQuiz={resetQuizAnswers}
       onUpdateModuleNote={updateModuleNote}
       onAskAI={handleAskAI}

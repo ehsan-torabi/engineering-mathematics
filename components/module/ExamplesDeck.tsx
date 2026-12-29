@@ -11,8 +11,10 @@ import {
   BookOpen,
   Bot,
   Flag,
+  Bookmark,
 } from 'lucide-react';
 import { CurriculumModule } from '@/lib/curriculum-data';
+import { makeExampleBookmarkKey } from '@/lib/study-engine';
 import {
   CustomSolverType,
   CUSTOM_SOLVER_TYPES,
@@ -27,6 +29,8 @@ interface ExamplesDeckProps {
   onExampleChange: (index: number) => void;
   completedExamples: string[];
   onToggleExample: (exampleId: string) => void;
+  isBookmarked?: (key: string) => boolean;
+  onToggleBookmark?: (key: string) => void;
   onAskAI: (promptText: string) => void;
 }
 
@@ -44,6 +48,8 @@ export default function ExamplesDeck({
   onExampleChange,
   completedExamples,
   onToggleExample,
+  isBookmarked,
+  onToggleBookmark,
   onAskAI,
 }: ExamplesDeckProps) {
   const [mode, setMode] = useState<DeckMode>('curated');
@@ -217,20 +223,42 @@ export default function ExamplesDeck({
             )}
           </span>
 
-          {mode === 'curated' && (
-            <button
-              type="button"
-              onClick={() => onToggleExample(curatedExample.id)}
-              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                isMastered
-                  ? 'border-ok-line bg-ok-soft text-ok-ink'
-                  : 'border-line-strong bg-surface text-ink-2 hover:border-accent hover:text-accent'
-              }`}
-            >
-              <CheckCircle2 className={`h-3.5 w-3.5 ${isMastered ? 'text-ok' : ''}`} />
-              {isMastered ? 'تسلط ثبت شد' : 'ثبت تسلط'}
-            </button>
-          )}
+          {mode === 'curated' && curatedExample && (() => {
+            const bookmarkKey = makeExampleBookmarkKey(curatedExample.id);
+            const bookmarked = isBookmarked ? isBookmarked(bookmarkKey) : false;
+            return (
+              <div className="flex items-center gap-1.5">
+                {onToggleBookmark && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleBookmark(bookmarkKey)}
+                    aria-pressed={bookmarked}
+                    aria-label={bookmarked ? 'حذف نشان مثال' : 'نشان‌کردن مثال'}
+                    title={bookmarked ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
+                    className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border px-2 py-1.5 text-xs font-bold transition-colors ${
+                      bookmarked
+                        ? 'border-warn-line bg-warn-soft text-warn-ink'
+                        : 'border-line-strong bg-surface text-ink-3 hover:border-warn hover:text-warn-ink'
+                    }`}
+                  >
+                    <Bookmark className={`h-3.5 w-3.5 ${bookmarked ? 'fill-current' : ''}`} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onToggleExample(curatedExample.id)}
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                    isMastered
+                      ? 'border-ok-line bg-ok-soft text-ok-ink'
+                      : 'border-line-strong bg-surface text-ink-2 hover:border-accent hover:text-accent'
+                  }`}
+                >
+                  <CheckCircle2 className={`h-3.5 w-3.5 ${isMastered ? 'text-ok' : ''}`} />
+                  {isMastered ? 'تسلط ثبت شد' : 'ثبت تسلط'}
+                </button>
+              </div>
+            );
+          })()}
         </div>
 
         {mode === 'curated' && (

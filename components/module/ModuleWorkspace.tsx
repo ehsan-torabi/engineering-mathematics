@@ -44,7 +44,10 @@ interface ModuleWorkspaceProps {
   moduleSummary: ModuleMasterySummary;
   onToggleSubtopic: (subtopicId: string) => void;
   onToggleExample: (exampleId: string) => void;
+  isBookmarked?: (key: string) => boolean;
+  onToggleBookmark?: (key: string) => void;
   onSelectQuizAnswer: (questionId: string, optionIdx: number) => void;
+  onClearQuizAnswer?: (questionId: string) => void;
   onResetModuleQuiz: (moduleId: ModuleId) => void;
   onUpdateModuleNote: (moduleId: ModuleId, noteText: string) => void;
   onAskAI: (promptText: string, subtopicTitle?: string) => void;
@@ -88,7 +91,10 @@ export default function ModuleWorkspace({
   moduleSummary,
   onToggleSubtopic,
   onToggleExample,
+  isBookmarked,
+  onToggleBookmark,
   onSelectQuizAnswer,
+  onClearQuizAnswer,
   onResetModuleQuiz,
   onUpdateModuleNote,
   onAskAI,
@@ -345,6 +351,8 @@ export default function ModuleWorkspace({
                   }}
                   completedSubtopics={progressState.completedSubtopics}
                   onToggleSubtopic={onToggleSubtopic}
+                  isBookmarked={isBookmarked}
+                  onToggleBookmark={onToggleBookmark}
                   note={progressState.moduleNotes[workspaceModule.id] || ''}
                   onUpdateNote={(text) => onUpdateModuleNote(workspaceModule.id, text)}
                   onGoToPhase={handlePhaseChange}
@@ -365,6 +373,8 @@ export default function ModuleWorkspace({
                 }}
                 completedExamples={progressState.completedExamples}
                 onToggleExample={onToggleExample}
+                isBookmarked={isBookmarked}
+                onToggleBookmark={onToggleBookmark}
                 onAskAI={(prompt) =>
                   onAskAI(prompt, workspaceModule.subtopics[subtopicIndex]?.title)
                 }
@@ -376,6 +386,7 @@ export default function ModuleWorkspace({
                 module={workspaceModule}
                 quizAnswers={progressState.quizAnswers}
                 onSelectQuizAnswer={onSelectQuizAnswer}
+                onClearQuizAnswer={onClearQuizAnswer}
                 onResetModuleQuiz={() => onResetModuleQuiz(workspaceModule.id)}
               />
             )}

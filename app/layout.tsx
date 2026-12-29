@@ -1,4 +1,4 @@
-import type {Metadata} from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Vazirmatn, IBM_Plex_Mono } from 'next/font/google';
 import {
   BASE_KEYWORDS,
@@ -26,6 +26,16 @@ const ibmPlexMono = IBM_Plex_Mono({
 const HOME_TITLE =
   'آموزش ریاضیات مهندسی: آنالیز فوریه، اشتورم-لیوویل و معادله گرما';
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#0284c7' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1120' },
+  ],
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -38,6 +48,21 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   category: 'education',
   alternates: {canonical: '/'},
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'ریاضی مهندسی',
+  },
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
   openGraph: {
     title: HOME_TITLE,
     description: SITE_DESCRIPTION,

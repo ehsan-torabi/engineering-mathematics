@@ -19,10 +19,13 @@ import {
   X,
   Info,
   Home,
+  Layers,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { CURRICULUM_MODULES } from '@/lib/curriculum-data';
 import { useStudyProgress } from '@/lib/study-progress-context';
 import { faNum } from '@/lib/persian-digits';
+import PWAInstallButton from '@/components/pwa/PWAInstallButton';
 
 const STORAGE_KEY_THEME = 'eng_math_theme_v1';
 
@@ -40,6 +43,8 @@ function readModuleIdFromPathname(pathname: string) {
 
 function getPageSubtitle(pathname: string): string | null {
   if (pathname === '/exams') return 'بانک امتحانات';
+  if (pathname === '/formulas') return 'برگه فرمول‌ها';
+  if (pathname === '/flashcards') return 'فلش‌کارت فرمول‌ها';
   if (pathname === '/assistant') return 'دستیار هوشمند';
   if (pathname === '/about') return 'درباره سازنده';
   return null;
@@ -128,7 +133,7 @@ export default function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm print:hidden">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
           {/* Start: brand + breadcrumb */}
           <nav aria-label="breadcrumb" className="flex min-w-0 flex-1 items-center">
@@ -271,6 +276,8 @@ export default function TopBar({
 
           {/* End: desktop utility bar (md+) */}
           <div className="hidden shrink-0 items-center gap-1 md:flex">
+            <PWAInstallButton variant="icon" />
+
             <button
               type="button"
               onClick={handleToggleDarkMode}
@@ -430,6 +437,30 @@ export default function TopBar({
                   بانک امتحانات با حل کامل
                 </Link>
                 <Link
+                  href="/flashcards"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex min-h-[46px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+                    pathname === '/flashcards'
+                      ? 'bg-accent-soft text-accent-deep dark:text-accent'
+                      : 'text-ink-2 hover:bg-muted'
+                  }`}
+                >
+                  <Layers className="h-4.5 w-4.5 shrink-0 text-accent" />
+                  فلش‌کارت فرمول‌ها و قضایا
+                </Link>
+                <Link
+                  href="/formulas"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex min-h-[46px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+                    pathname === '/formulas'
+                      ? 'bg-accent-soft text-accent-deep dark:text-accent'
+                      : 'text-ink-2 hover:bg-muted'
+                  }`}
+                >
+                  <FileSpreadsheet className="h-4.5 w-4.5 shrink-0 text-accent" />
+                  برگه فرمول قابل چاپ
+                </Link>
+                <Link
                   href="/assistant"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`flex min-h-[46px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
@@ -441,6 +472,13 @@ export default function TopBar({
                   <Bot className="h-4.5 w-4.5 shrink-0 text-accent" />
                   دستیار هوشمند (صفحه کامل)
                 </Link>
+              </div>
+
+              <div className="mt-3">
+                <PWAInstallButton
+                  variant="menu"
+                  onAction={() => setIsMobileMenuOpen(false)}
+                />
               </div>
 
               {/* Study tools */}

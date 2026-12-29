@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BookOpenCheck,
+  Bookmark,
   Bot,
   CheckCircle2,
   ChevronDown,
@@ -26,6 +27,11 @@ import {
 import MathFormula, { MathText } from '@/components/MathFormula';
 import { faNum } from '@/lib/persian-digits';
 import { useAssistant } from '@/components/shell/AppChrome';
+import { useStudyProgress } from '@/lib/study-progress-context';
+import {
+  makeExamBookmarkKey,
+  type ExamSelfRating,
+} from '@/lib/study-engine';
 
 /** Build a self-contained AI prompt for one exam question. */
 function buildQuestionPrompt(
@@ -41,54 +47,7 @@ function buildQuestionPrompt(
   return `${head}\n${body}\n\nلطفاً این سؤال را گام‌به‌گام حل کن؛ در هر گام دلیل ریاضی هر جابه‌جایی را بنویس و در انتها پاسخ نهایی را داخل کادر جمع‌بندی کن.`;
 }
 
-const STORAGE_KEY_SEEN = 'eng_math_exam_seen_v1';
-
-/**
- * localStorage-backed «seen solutions» store. useSyncExternalStore keeps
- * SSR/hydration safe without a setState-in-effect (react-hooks rule).
- */
-const EMPTY_SEEN: Set<string> = new Set();
-let seenCache: Set<string> | null = null;
-const seenListeners = new Set<() => void>();
-
-function readSeenSet(): Set<string> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_SEEN);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw) as string[];
-    return new Set(Array.isArray(arr) ? arr : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function subscribeSeen(onChange: () => void): () => void {
-  seenListeners.add(onChange);
-  return () => seenListeners.delete(onChange);
-}
-
-function getSeenSnapshot(): Set<string> {
-  if (seenCache === null) seenCache = readSeenSet();
-  return seenCache;
-}
-
-function getSeenServerSnapshot(): Set<string> {
-  return EMPTY_SEEN;
-}
-
-function markSeen(questionId: string): void {
-  const current = getSeenSnapshot();
-  if (current.has(questionId)) return;
-  const next = new Set(current);
-  next.add(questionId);
-  seenCache = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY_SEEN, JSON.stringify([...next]));
-  } catch {
-    /* storage unavailable — keep in-memory only */
-  }
-  seenListeners.forEach((l) => l());
-}
+type StatusFilter = 'all' | 'bookmarked' | 'hard' | 'medium' | 'easy' | 'unseen';
 
 /** Per-question solution state: open panel + how many steps are revealed. */
 interface SolutionState {
@@ -103,29 +62,95 @@ const MIN_TARGET = 'min-h-[44px]'; // WCAG/AA tap-target floor for exam controls
  * solution per question. Each question runs the same active-recall ladder as
  * the worked examples: attempt first, peek at the strategic hint, then unfold
  * the solution step by step; the final answer only shows after the last step.
- * Viewing progress persists in localStorage.
+ * Viewing progress, bookmarks, and self-ratings persist in localStorage.
  */
 export default function ExamBank() {
   const { openAssistant } = useAssistant();
+  const {
+    examSeenIds,
+    markExamSeen,
+    examRatings,
+    setExamRating,
+    isBookmarked,
+    toggleBookmark,
+  } = useStudyProgress();
+
+  const seen = useMemo(() => new Set(examSeenIds), [examSeenIds]);
   const [topic, setTopic] = useState<ExamTopic>('همه موضوع‌ها');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [highlightedQId, setHighlightedQId] = useState<string | null>(null);
   const [openPaperId, setOpenPaperId] = useState<string | null>(
     EXAM_PAPERS[0]?.id ?? null
   );
   const [openHints, setOpenHints] = useState<Set<string>>(new Set());
   const [solutions, setSolutions] = useState<Record<string, SolutionState>>({});
-  const seen = useSyncExternalStore(
-    subscribeSeen,
-    getSeenSnapshot,
-    getSeenServerSnapshot
-  );
+
+  // Support deep links from Course Home search & bookmarks: /exams?paper=ID&q=QID
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const targetPaper = params.get('paper');
+    const targetQ = params.get('q');
+    if (!targetPaper && !targetQ) return;
+
+    let clearTimer: number | undefined;
+    const timer = window.setTimeout(() => {
+      if (targetPaper && EXAM_PAPERS.some((p) => p.id === targetPaper)) {
+        setOpenPaperId(targetPaper);
+      }
+      if (targetQ) {
+        setHighlightedQId(targetQ);
+        const el = document.getElementById(`exam-q-${targetQ}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        clearTimer = window.setTimeout(() => setHighlightedQId(null), 3200);
+      }
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (clearTimer !== undefined) window.clearTimeout(clearTimer);
+    };
+  }, []);
 
   const papers = useMemo<ExamPaper[]>(() => {
-    if (topic === 'همه موضوع‌ها') return EXAM_PAPERS;
     return EXAM_PAPERS.map((paper) => ({
       ...paper,
-      questions: paper.questions.filter((q) => q.topic === topic),
+      questions: paper.questions.filter((q) => {
+        if (topic !== 'همه موضوع‌ها' && q.topic !== topic) return false;
+        if (statusFilter === 'bookmarked') {
+          return isBookmarked(makeExamBookmarkKey(q.id));
+        }
+        if (statusFilter === 'unseen') {
+          return !seen.has(q.id);
+        }
+        if (
+          statusFilter === 'hard' ||
+          statusFilter === 'medium' ||
+          statusFilter === 'easy'
+        ) {
+          return examRatings[q.id] === statusFilter;
+        }
+        return true;
+      }),
     })).filter((paper) => paper.questions.length > 0);
-  }, [topic]);
+  }, [topic, statusFilter, isBookmarked, seen, examRatings]);
+
+  const statusCounts = useMemo(() => {
+    const allQ = EXAM_PAPERS.flatMap((p) => p.questions);
+    let bookmarked = 0;
+    let hard = 0;
+    let medium = 0;
+    let easy = 0;
+    let unseen = 0;
+    for (const q of allQ) {
+      if (isBookmarked(makeExamBookmarkKey(q.id))) bookmarked += 1;
+      if (examRatings[q.id] === 'hard') hard += 1;
+      else if (examRatings[q.id] === 'medium') medium += 1;
+      else if (examRatings[q.id] === 'easy') easy += 1;
+      if (!seen.has(q.id)) unseen += 1;
+    }
+    return { all: allQ.length, bookmarked, hard, medium, easy, unseen };
+  }, [isBookmarked, examRatings, seen]);
 
   const toggleHint = useCallback((questionId: string) => {
     setOpenHints((prev) => {
@@ -147,8 +172,8 @@ export default function ExamBank() {
         revealedSteps: prev[questionId]?.revealedSteps || 1,
       },
     }));
-    markSeen(questionId);
-  }, []);
+    markExamSeen(questionId);
+  }, [markExamSeen]);
 
   const closeSolution = useCallback((questionId: string) => {
     setSolutions((prev) => ({
@@ -172,8 +197,8 @@ export default function ExamBank() {
       ...prev,
       [questionId]: {open: true, revealedSteps: total},
     }));
-    markSeen(questionId);
-  }, []);
+    markExamSeen(questionId);
+  }, [markExamSeen]);
 
   const restartSolution = useCallback((questionId: string) => {
     setSolutions((prev) => ({
@@ -197,9 +222,9 @@ export default function ExamBank() {
       return next;
     });
     if (open) {
-      for (const q of paper.questions) markSeen(q.id);
+      for (const q of paper.questions) markExamSeen(q.id);
     }
-  }, []);
+  }, [markExamSeen]);
 
   const seenCount = useMemo(
     () => EXAM_PAPERS.flatMap((p) => p.questions).filter((q) => seen.has(q.id)).length,
@@ -232,6 +257,47 @@ export default function ExamBank() {
             حل‌دیده‌شده {faNum(seenCount)} از {faNum(TOTAL_EXAM_QUESTIONS)}
           </span>
         </div>
+      </div>
+
+      {/* Active-recall status filter */}
+      <div
+        className="no-scrollbar -mx-4 mb-2.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        role="group"
+        aria-label="فیلتر وضعیت مرور"
+      >
+        {(
+          [
+            { id: 'all' as const, label: `همه (${faNum(statusCounts.all)})` },
+            {
+              id: 'bookmarked' as const,
+              label: `نشان‌شده (${faNum(statusCounts.bookmarked)})`,
+            },
+            { id: 'hard' as const, label: `سخت (${faNum(statusCounts.hard)})` },
+            {
+              id: 'medium' as const,
+              label: `متوسط (${faNum(statusCounts.medium)})`,
+            },
+            { id: 'easy' as const, label: `مسلط (${faNum(statusCounts.easy)})` },
+            {
+              id: 'unseen' as const,
+              label: `دیده‌نشده (${faNum(statusCounts.unseen)})`,
+            },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setStatusFilter(item.id)}
+            aria-pressed={statusFilter === item.id}
+            className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              statusFilter === item.id
+                ? 'border-ink-solid bg-ink-solid text-white'
+                : 'border-line bg-panel text-ink-3 hover:border-line-strong hover:text-ink'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
 
       {/* Topic filter — horizontal scroll rail on mobile, wrap on sm+ */}
@@ -375,6 +441,11 @@ export default function ExamBank() {
                           onRevealAll={() => revealAllSteps(q.id, q.steps.length)}
                           onRestart={() => restartSolution(q.id)}
                           wasSeen={seen.has(q.id)}
+                          bookmarked={isBookmarked(makeExamBookmarkKey(q.id))}
+                          onToggleBookmark={() => toggleBookmark(makeExamBookmarkKey(q.id))}
+                          rating={examRatings[q.id]}
+                          onSetRating={(rating) => setExamRating(q.id, rating)}
+                          highlighted={highlightedQId === q.id}
                           onAskAI={openAssistant}
                         />
                       );
@@ -389,17 +460,20 @@ export default function ExamBank() {
         {papers.length === 0 && (
           <div className="rounded-xl border border-line bg-surface p-8 text-center">
             <p className="text-sm font-bold text-ink">
-              سوالی با موضوع «{topic}» پیدا نشد.
+              سؤالی با فیلتر فعلی پیدا نشد.
             </p>
             <p className="mt-1 text-xs leading-6 text-ink-3">
-              موضوع دیگری را انتخاب کنید یا فیلتر را بردارید.
+              موضوع یا وضعیت مرور دیگری را انتخاب کنید یا فیلترها را بردارید.
             </p>
             <button
               type="button"
-              onClick={() => setTopic('همه موضوع‌ها')}
+              onClick={() => {
+                setTopic('همه موضوع‌ها');
+                setStatusFilter('all');
+              }}
               className={`mt-4 rounded-lg bg-accent-solid px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-accent-deep ${MIN_TARGET}`}
             >
-              نمایش همهٔ موضوع‌ها
+              نمایش همهٔ سؤال‌ها
             </button>
           </div>
         )}
@@ -430,6 +504,11 @@ function QuestionCard({
   onRevealAll,
   onRestart,
   wasSeen,
+  bookmarked,
+  onToggleBookmark,
+  rating,
+  onSetRating,
+  highlighted,
   onAskAI,
 }: {
   paper: ExamPaper;
@@ -443,6 +522,11 @@ function QuestionCard({
   onRevealAll: () => void;
   onRestart: () => void;
   wasSeen: boolean;
+  bookmarked: boolean;
+  onToggleBookmark: () => void;
+  rating?: ExamSelfRating;
+  onSetRating: (rating: ExamSelfRating) => void;
+  highlighted: boolean;
   onAskAI: (prompt: string) => void;
 }) {
   const totalSteps = question.steps.length;
@@ -450,7 +534,14 @@ function QuestionCard({
   const allRevealed = revealed >= totalSteps;
 
   return (
-    <li className="rounded-xl border border-line bg-panel p-4">
+    <li
+      id={`exam-q-${question.id}`}
+      className={`rounded-xl border p-4 transition-colors ${
+        highlighted
+          ? 'border-accent bg-accent-soft/40 ring-2 ring-accent/30'
+          : 'border-line bg-panel'
+      }`}
+    >
       {/* Statement */}
       <div className="flex items-start gap-2.5">
         <span
@@ -461,8 +552,24 @@ function QuestionCard({
           {wasSeen ? <CheckCircle2 className="h-4 w-4 text-ok" /> : question.numberLabel}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm leading-7 text-ink">
-            <MathText text={question.statement} />
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1 text-sm leading-7 text-ink">
+              <MathText text={question.statement} />
+            </div>
+            <button
+              type="button"
+              onClick={onToggleBookmark}
+              aria-pressed={bookmarked}
+              aria-label={bookmarked ? 'حذف نشان سؤال' : 'نشان‌کردن سؤال'}
+              title={bookmarked ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                bookmarked
+                  ? 'border-warn-line bg-warn-soft text-warn-ink'
+                  : 'border-line bg-surface text-ink-4 hover:border-warn hover:text-warn-ink'
+              }`}
+            >
+              <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`} />
+            </button>
           </div>
           {question.statementFormula && (
             <MathFormula formula={question.statementFormula} block />
@@ -483,6 +590,44 @@ function QuestionCard({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Self-rating strip */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-semibold text-ink-4">ارزیابی من:</span>
+        {(
+          [
+            {
+              id: 'hard' as const,
+              label: 'سخت',
+              active: 'border-danger-line bg-danger-soft text-danger-ink',
+            },
+            {
+              id: 'medium' as const,
+              label: 'متوسط',
+              active: 'border-warn-line bg-warn-soft text-warn-ink',
+            },
+            {
+              id: 'easy' as const,
+              label: 'مسلط',
+              active: 'border-ok-line bg-ok-soft text-ok-ink',
+            },
+          ] as const
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onSetRating(opt.id)}
+            aria-pressed={rating === opt.id}
+            className={`min-h-[32px] rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              rating === opt.id
+                ? opt.active
+                : 'border-line bg-surface text-ink-3 hover:border-line-strong hover:text-ink'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
 
       {/* Attempt ladder: hint first, then the step-by-step solution */}

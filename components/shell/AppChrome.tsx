@@ -20,7 +20,10 @@ import PdfViewerModal from '@/components/PdfViewerModal';
 import InteractiveScratchpad from '@/components/InteractiveScratchpad';
 import AIAssistantDrawer from '@/components/AIAssistantDrawer';
 import FormulaSheetModal from '@/components/overlays/FormulaSheetModal';
-import ExamModal from '@/components/overlays/ExamModal';
+import ExamModal, { type ExamModalTab } from '@/components/overlays/ExamModal';
+import BackupModal from '@/components/overlays/BackupModal';
+import PWARegister from '@/components/pwa/PWARegister';
+import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 
 interface LessonContextHint {
   subtopicId?: string;
@@ -33,7 +36,8 @@ interface AssistantContextValue {
 
 interface CourseToolsContextValue {
   openFormulas: () => void;
-  openExam: () => void;
+  openExam: (tab?: ExamModalTab) => void;
+  openBackup: () => void;
   openPdf: () => void;
   toggleScratchpad: () => void;
 }
@@ -107,6 +111,8 @@ function ChromeOverlayProvider({ children }: { children: React.ReactNode }) {
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
   const [isFormulaModalOpen, setIsFormulaModalOpen] = useState(false);
   const [isExamModalOpen, setIsExamModalOpen] = useState(false);
+  const [examInitialTab, setExamInitialTab] = useState<ExamModalTab>('practice');
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [isPdfOpen, setIsPdfOpen] = useState(false);
   const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
 
@@ -139,7 +145,11 @@ function ChromeOverlayProvider({ children }: { children: React.ReactNode }) {
   const courseToolsValue = useMemo<CourseToolsContextValue>(
     () => ({
       openFormulas: () => setIsFormulaModalOpen(true),
-      openExam: () => setIsExamModalOpen(true),
+      openExam: (tab: ExamModalTab = 'practice') => {
+        setExamInitialTab(tab);
+        setIsExamModalOpen(true);
+      },
+      openBackup: () => setIsBackupModalOpen(true),
       openPdf: () => setIsPdfOpen(true),
       toggleScratchpad: () => setIsScratchpadOpen((prev) => !prev),
     }),
@@ -173,7 +183,17 @@ function ChromeOverlayProvider({ children }: { children: React.ReactNode }) {
           onClose={() => setIsFormulaModalOpen(false)}
         />
 
-        <ExamBridge isOpen={isExamModalOpen} onClose={() => setIsExamModalOpen(false)} />
+        <ExamBridge
+          isOpen={isExamModalOpen}
+          activeTab={examInitialTab}
+          onTabChange={setExamInitialTab}
+          onClose={() => setIsExamModalOpen(false)}
+        />
+
+        <BackupModal
+          isOpen={isBackupModalOpen}
+          onClose={() => setIsBackupModalOpen(false)}
+        />
 
         <PdfBridge isOpen={isPdfOpen} onClose={() => setIsPdfOpen(false)} />
 
@@ -185,6 +205,9 @@ function ChromeOverlayProvider({ children }: { children: React.ReactNode }) {
             onExternalToggle={setIsScratchpadOpen}
           />
         )}
+
+        <PWARegister />
+        <OfflineIndicator />
       </CourseToolsContext.Provider>
     </AssistantContext.Provider>
   );
@@ -212,21 +235,38 @@ function useAiModuleContext(lessonHint?: LessonContextHint) {
 
 function ExamBridge({
   isOpen,
+  activeTab,
+  onTabChange,
   onClose,
 }: {
   isOpen: boolean;
+  activeTab: ExamModalTab;
+  onTabChange: (tab: ExamModalTab) => void;
   onClose: () => void;
 }) {
-  const { progressState, selectQuizAnswer, resetQuizAnswers } =
-    useStudyProgress();
+  const {
+    progressState,
+    examHistory,
+    selectQuizAnswer,
+    clearQuizAnswer,
+    resetQuizAnswers,
+    recordExamAttempt,
+    clearExamHistory,
+  } = useStudyProgress();
 
   return (
     <ExamModal
       isOpen={isOpen}
+      activeTab={activeTab}
+      onTabChange={onTabChange}
       onClose={onClose}
       progressState={progressState}
+      examHistory={examHistory}
       onSelectQuizAnswer={selectQuizAnswer}
+      onClearQuizAnswer={clearQuizAnswer}
       onResetQuizAnswers={resetQuizAnswers}
+      onRecordExamAttempt={recordExamAttempt}
+      onClearExamHistory={clearExamHistory}
     />
   );
 }
@@ -274,7 +314,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
  */
 function SiteFooter() {
   return (
-    <footer className="mt-10 border-t border-line bg-surface">
+    <footer className="mt-10 border-t border-line bg-surface print:hidden">
       {/* pb clears the fixed scratchpad FAB and mobile safe area */}
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-20">
         <p className="text-xs leading-5 text-ink-4">

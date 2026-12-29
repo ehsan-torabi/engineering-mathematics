@@ -10,7 +10,19 @@ import {
 } from '@/lib/study-engine';
 import MathFormula, { MathText } from '@/components/MathFormula';
 import Modal from '@/components/ui/Modal';
-import { BookMarked, Search, Copy, Check, ArrowUpLeft, X } from 'lucide-react';
+import { getLessonHref } from '@/lib/course-search';
+import { faNum } from '@/lib/persian-digits';
+import Link from 'next/link';
+import {
+  BookMarked,
+  Search,
+  Copy,
+  Check,
+  ArrowUpLeft,
+  X,
+  FileSpreadsheet,
+  Layers,
+} from 'lucide-react';
 
 interface FormulaSheetModalProps {
   isOpen: boolean;
@@ -70,29 +82,47 @@ export default function FormulaSheetModal({
       {/* Search */}
       <div className="sticky -top-4 z-10 -mx-4 bg-paper px-4 pb-3 pt-1 sm:-mx-5 sm:px-5">
         <div className="relative">
-          <Search className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-4" />
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-4" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="جستجو: پارسوال، کانولوشن، اشتورم، گرما..."
             aria-label="جستجوی فرمول"
-            className="w-full rounded-lg border border-line-strong bg-surface py-2.5 pe-10 ps-3.5 text-sm text-ink outline-none transition-colors focus:border-accent"
+            className="w-full rounded-lg border border-line-strong bg-surface py-2.5 pe-10 ps-10 text-base text-ink outline-none transition-colors focus:border-accent sm:text-sm"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="پاک کردن جستجو"
-              className="absolute end-3 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink"
+              className="absolute end-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-ink-4 hover:bg-muted hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
+        {/* Quick keyword suggestions */}
+        <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+          {QUICK_KEYWORDS.map((kw) => (
+            <button
+              key={kw}
+              type="button"
+              onClick={() => setSearchQuery((prev) => (prev === kw ? '' : kw))}
+              className={`shrink-0 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                searchQuery === kw
+                  ? 'border-accent bg-accent-soft text-accent-deep dark:text-accent'
+                  : 'border-line bg-surface text-ink-3 hover:border-line-strong hover:text-ink'
+              }`}
+            >
+              {kw}
+            </button>
+          ))}
+        </div>
+
         {/* Module filter row */}
-        <div className="mt-2.5 flex gap-1 overflow-x-auto pb-1">
+        <div className="no-scrollbar mt-2 flex gap-1 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => setSelectedModule('all')}
@@ -102,7 +132,7 @@ export default function FormulaSheetModal({
                 : 'bg-muted text-ink-3 hover:text-ink'
             }`}
           >
-            همه ({allFormulas.length})
+            همه ({faNum(allFormulas.length)})
           </button>
           {CURRICULUM_MODULES.map((mod) => (
             <button
@@ -121,13 +151,33 @@ export default function FormulaSheetModal({
         </div>
       </div>
 
-      {/* Results count */}
-      <p className="mb-3 text-xs text-ink-4">
-        <span className="font-bold tabular-nums text-ink-2">
-          {filteredFormulas.length}
-        </span>{' '}
-        فرمول یافت شد
-      </p>
+      {/* Results count + quick jump to full printable cheat sheet / flashcards */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-ink-4">
+          <span className="font-bold tabular-nums text-ink-2">
+            {faNum(filteredFormulas.length)}
+          </span>{' '}
+          فرمول یافت شد
+        </p>
+        <div className="flex items-center gap-1.5">
+          <Link
+            href="/flashcards"
+            onClick={onClose}
+            className="flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-[11px] font-bold text-ink-2 hover:border-accent hover:text-accent"
+          >
+            <Layers className="h-3 w-3 text-accent" />
+            فلش‌کارت
+          </Link>
+          <Link
+            href="/formulas"
+            onClick={onClose}
+            className="flex items-center gap-1 rounded-md border border-accent-line bg-accent-soft px-2 py-1 text-[11px] font-bold text-accent-deep hover:bg-accent-tint dark:text-accent"
+          >
+            <FileSpreadsheet className="h-3 w-3" />
+            برگه چاپی
+          </Link>
+        </div>
+      </div>
 
       {/* Formula list */}
       {filteredFormulas.length === 0 ? (
@@ -192,7 +242,7 @@ export default function FormulaSheetModal({
                     type="button"
                     onClick={() => {
                       router.push(
-                        `/module/${entry.moduleId}?phase=lesson&lesson=${entry.subtopicIndex}`
+                        getLessonHref(entry.moduleId, entry.subtopicIndex)
                       );
                       onClose();
                     }}

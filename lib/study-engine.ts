@@ -6,6 +6,11 @@ import type {
   ModuleId,
   PracticeQuestion,
 } from './curriculum-data.ts';
+import {
+  normalizeScratchpadStore,
+  type ScratchpadStore,
+} from './scratchpad-utils.ts';
+import { normalizeFlashcardRatings } from './flashcards.ts';
 
 export interface FormulaCatalogEntry {
   id: string;
@@ -21,11 +26,32 @@ export interface FormulaCatalogEntry {
   note?: string;
 }
 
+export type ExamSelfRating = 'hard' | 'medium' | 'easy';
+
+export interface MockExamAttempt {
+  id: string;
+  dateIso: string;
+  moduleFilter: ModuleId | 'all';
+  questionCount: number;
+  durationSeconds: number;
+  elapsedSeconds: number;
+  correctCount: number;
+  wrongCount: number;
+  unansweredCount: number;
+  scorePercent: number;
+  questionIds: string[];
+  answers: Record<string, number>;
+  wrongQuestionIds: string[];
+}
+
 export interface StudyProgressState {
   completedSubtopics: string[];
   completedExamples: string[];
   quizAnswers: Record<string, number>;
   moduleNotes: Partial<Record<ModuleId, string>>;
+  bookmarks?: string[];
+  examRatings?: Record<string, ExamSelfRating>;
+  examHistory?: MockExamAttempt[];
 }
 
 export const INITIAL_STUDY_PROGRESS: StudyProgressState = {
@@ -33,7 +59,22 @@ export const INITIAL_STUDY_PROGRESS: StudyProgressState = {
   completedExamples: [],
   quizAnswers: {},
   moduleNotes: {},
+  bookmarks: [],
+  examRatings: {},
+  examHistory: [],
 };
+
+export function makeLessonBookmarkKey(subtopicId: string): string {
+  return `lesson:${subtopicId}`;
+}
+
+export function makeExampleBookmarkKey(exampleId: string): string {
+  return `example:${exampleId}`;
+}
+
+export function makeExamBookmarkKey(examQuestionId: string): string {
+  return `exam:${examQuestionId}`;
+}
 
 export interface ModuleMasterySummary {
   moduleId: ModuleId;
@@ -59,6 +100,7 @@ export interface CourseProgressReport {
   totalQuestions: number;
   answeredQuestionsCount: number;
   correctQuestionsCount: number;
+  wrongQuestionsCount: number;
   quizAccuracyPercent: number;
   moduleSummaries: ModuleMasterySummary[];
   recommendedNextAction: {
@@ -289,6 +331,11 @@ export function computeCourseProgress(
     };
   }
 
+  const wrongQuestionsCount = Math.max(
+    0,
+    answeredQuestionsCount - correctQuestionsCount
+  );
+
   return {
     overallMasteryPercent,
     totalSubtopics,
@@ -298,6 +345,7 @@ export function computeCourseProgress(
     totalQuestions,
     answeredQuestionsCount,
     correctQuestionsCount,
+    wrongQuestionsCount,
     quizAccuracyPercent,
     moduleSummaries,
     recommendedNextAction,
@@ -419,6 +467,224 @@ export function evaluateExamResults(
     gradeLabelFa,
     strongModules,
     weakModules,
+  };
+}
+
+export type ExamQuestionEntry = PracticeQuestion & {
+  moduleId: ModuleId;
+  moduleNumberLabel: string;
+  moduleTitle: string;
+};
+
+/**
+ * Return every quiz question currently answered incorrectly.
+ */
+export function getWrongQuizQuestions(
+  quizAnswers: Record<string, number>,
+  moduleFilter: ModuleId | 'all' = 'all',
+  modules: CurriculumModule[] = CURRICULUM_MODULES
+): ExamQuestionEntry[] {
+  return getExamQuestions(moduleFilter, modules).filter((q) => {
+    const choice = quizAnswers[q.id];
+    return choice !== undefined && choice !== q.correctIndex;
+  });
+}
+
+/**
+ * Build a shuffled subset of questions for a timed mock exam.
+ */
+export function buildMockExamQuestions(
+  moduleFilter: ModuleId | 'all',
+  count: number,
+  modules: CurriculumModule[] = CURRICULUM_MODULES,
+  rng: () => number = Math.random
+): ExamQuestionEntry[] {
+  const pool = [...getExamQuestions(moduleFilter, modules)];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const safeCount = count <= 0 ? pool.length : Math.min(count, pool.length);
+  return pool.slice(0, safeCount);
+}
+
+/**
+ * Format seconds as MM:SS with Persian digits for exam timers and history.
+ */
+export function formatDurationFa(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  const raw = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return raw.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+}
+
+export interface StudyBackupPayload {
+  version: 2;
+  app: 'engineering-mathematics-lab';
+  exportedAt: string;
+  progress: Required<StudyProgressState>;
+  examSeenIds: string[];
+  scratchpad?: ScratchpadStore;
+  flashcardRatings?: Record<string, ExamSelfRating>;
+}
+
+export function normalizeStudyProgress(raw: unknown): Required<StudyProgressState> {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const completedSubtopics = Array.isArray(obj.completedSubtopics)
+    ? obj.completedSubtopics.filter((x): x is string => typeof x === 'string')
+    : [];
+  const completedExamples = Array.isArray(obj.completedExamples)
+    ? obj.completedExamples.filter((x): x is string => typeof x === 'string')
+    : [];
+  const bookmarks = Array.isArray(obj.bookmarks)
+    ? Array.from(new Set(obj.bookmarks.filter((x): x is string => typeof x === 'string')))
+    : [];
+
+  const quizAnswers: Record<string, number> = {};
+  if (obj.quizAnswers && typeof obj.quizAnswers === 'object' && !Array.isArray(obj.quizAnswers)) {
+    for (const [k, v] of Object.entries(obj.quizAnswers as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isInteger(v) && v >= 0) {
+        quizAnswers[k] = v;
+      }
+    }
+  }
+
+  const moduleNotes: Partial<Record<ModuleId, string>> = {};
+  if (obj.moduleNotes && typeof obj.moduleNotes === 'object' && !Array.isArray(obj.moduleNotes)) {
+    for (const [k, v] of Object.entries(obj.moduleNotes as Record<string, unknown>)) {
+      if (typeof v === 'string') {
+        moduleNotes[k as ModuleId] = v;
+      }
+    }
+  }
+
+  const examRatings: Record<string, ExamSelfRating> = {};
+  if (obj.examRatings && typeof obj.examRatings === 'object' && !Array.isArray(obj.examRatings)) {
+    for (const [k, v] of Object.entries(obj.examRatings as Record<string, unknown>)) {
+      if (v === 'hard' || v === 'medium' || v === 'easy') {
+        examRatings[k] = v;
+      }
+    }
+  }
+
+  const examHistory: MockExamAttempt[] = Array.isArray(obj.examHistory)
+    ? obj.examHistory
+        .filter((item): item is MockExamAttempt => {
+          if (!item || typeof item !== 'object') return false;
+          const a = item as Record<string, unknown>;
+          return (
+            typeof a.id === 'string' &&
+            typeof a.dateIso === 'string' &&
+            typeof a.questionCount === 'number' &&
+            typeof a.scorePercent === 'number' &&
+            Array.isArray(a.questionIds)
+          );
+        })
+        .slice(0, 50)
+    : [];
+
+  return {
+    completedSubtopics: Array.from(new Set(completedSubtopics)),
+    completedExamples: Array.from(new Set(completedExamples)),
+    quizAnswers,
+    moduleNotes,
+    bookmarks,
+    examRatings,
+    examHistory,
+  };
+}
+
+export function buildStudyBackup(
+  state: StudyProgressState,
+  examSeenIds: string[] = [],
+  extras?: {
+    scratchpad?: ScratchpadStore;
+    flashcardRatings?: Record<string, ExamSelfRating>;
+  }
+): StudyBackupPayload {
+  const payload: StudyBackupPayload = {
+    version: 2,
+    app: 'engineering-mathematics-lab',
+    exportedAt: new Date().toISOString(),
+    progress: normalizeStudyProgress(state),
+    examSeenIds: Array.from(new Set(examSeenIds.filter((x) => typeof x === 'string'))),
+  };
+  if (extras?.scratchpad && Object.keys(extras.scratchpad).length > 0) {
+    payload.scratchpad = normalizeScratchpadStore(extras.scratchpad);
+  }
+  if (extras?.flashcardRatings && Object.keys(extras.flashcardRatings).length > 0) {
+    payload.flashcardRatings = normalizeFlashcardRatings(extras.flashcardRatings);
+  }
+  return payload;
+}
+
+export function parseStudyBackup(
+  rawJson: string
+): { ok: true; payload: StudyBackupPayload } | { ok: false; error: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: 'فایل انتخاب‌شده JSON معتبر نیست.' };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: 'ساختار فایل پشتیبان نامعتبر است.' };
+  }
+  const obj = parsed as Record<string, unknown>;
+
+  // Accept both v2 wrapped format ({ version: 2, progress, examSeenIds })
+  // and legacy flat progress objects ({ completedSubtopics, ... }).
+  const rawProgress =
+    obj.progress && typeof obj.progress === 'object' ? obj.progress : obj;
+
+  const progressObj = rawProgress as Record<string, unknown>;
+  const hasKnownKey =
+    'completedSubtopics' in progressObj ||
+    'completedExamples' in progressObj ||
+    'quizAnswers' in progressObj ||
+    'moduleNotes' in progressObj ||
+    'bookmarks' in progressObj ||
+    'examRatings' in progressObj ||
+    'examHistory' in progressObj;
+
+  if (!hasKnownKey) {
+    return {
+      ok: false,
+      error: 'این فایل مربوط به پشتیبان مطالعهٔ ریاضیات مهندسی نیست.',
+    };
+  }
+
+  const examSeenIds = Array.isArray(obj.examSeenIds)
+    ? Array.from(new Set(obj.examSeenIds.filter((x): x is string => typeof x === 'string')))
+    : [];
+
+  const scratchpad =
+    obj.scratchpad && typeof obj.scratchpad === 'object'
+      ? normalizeScratchpadStore(obj.scratchpad)
+      : undefined;
+
+  const flashcardRatings =
+    obj.flashcardRatings && typeof obj.flashcardRatings === 'object'
+      ? normalizeFlashcardRatings(obj.flashcardRatings)
+      : undefined;
+
+  return {
+    ok: true,
+    payload: {
+      version: 2,
+      app: 'engineering-mathematics-lab',
+      exportedAt:
+        typeof obj.exportedAt === 'string'
+          ? obj.exportedAt
+          : new Date().toISOString(),
+      progress: normalizeStudyProgress(rawProgress),
+      examSeenIds,
+      ...(scratchpad && Object.keys(scratchpad).length > 0 ? { scratchpad } : {}),
+      ...(flashcardRatings && Object.keys(flashcardRatings).length > 0
+        ? { flashcardRatings }
+        : {}),
+    },
   };
 }
 
